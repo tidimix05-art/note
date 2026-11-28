@@ -84,6 +84,37 @@ body:has(.tb.bbg){background:#000}
 .tb-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
 @media (max-width:760px){.tb-two{grid-template-columns:1fr}}
 .tb-sub2{font-size:12px;color:var(--muted);margin:0 0 6px;text-transform:var(--case);letter-spacing:var(--track)}
+
+/* ---- スマホ向け ---- */
+.tb-more{display:none}
+@media (max-width:640px){
+  .tb{padding:12px;gap:12px}
+  .tb-panel{padding:12px}
+  .tb-title{font-size:22px}
+  .tb-gnum{font-size:48px;width:64px;height:64px}
+  .tb-hname{font-size:19px}
+  .tb-kv{font-size:19px}
+  .tb-cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .tb-card{padding:10px}
+  .tb-card .cg{font-size:26px}
+  .tb-tw{overflow:visible}
+  .tb-table thead{display:none}
+  .tb-table,.tb-table tbody{display:block;width:100%}
+  .tb-table tr{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;padding:10px 4px;border-bottom:1px solid var(--line)}
+  .tb-table td{display:flex;justify-content:space-between;gap:8px;padding:0;border:0;text-align:right;white-space:normal;font-size:14px}
+  .tb-table td::before{content:attr(data-label);color:var(--muted);font-size:11px;text-align:left;align-self:center}
+  .tb-table td.m-title{grid-column:1/-1;font-size:15px;font-weight:600;justify-content:flex-start}
+  .tb-table td.m-title::before{display:none}
+  .tb-table td.m-hide{display:none}
+  .tb-table td.m-full{grid-column:1/-1}
+  .tb-table tbody tr:hover td{background:none}
+  .tb.bbg .tb-table tbody tr:nth-child(even) td{background:none}
+  #stocks .tb-table:not(.open) tbody tr:nth-child(n+11){display:none}
+  .tb-more{display:block;width:100%;margin-top:8px;padding:10px;border:1px solid var(--line);border-radius:var(--radius);background:var(--panel2);color:var(--accent);font:inherit;font-size:14px;cursor:pointer}
+  .tb-sub2{font-size:12px}
+  .tb-verdict{font-size:13px}
+  .tb-report{font-size:13px}
+}
 </style>
 
 <div class="tb" id="tb">
@@ -162,6 +193,7 @@ body:has(.tb.bbg){background:#000}
         <thead><tr><th data-field="code">コード</th><th data-field="name" class="l">銘柄</th><th data-field="n">回数</th><th data-field="beat">日経に勝った率</th><th data-field="excess">日経との差（平均）</th><th data-field="early">前半</th><th data-field="late">後半</th><th data-field="steady" class="l">一貫性</th><th data-field="tv">売買代金（億円/日）</th></tr></thead>
         <tbody data-draw="srows"></tbody>
       </table>
+      <button type="button" class="tb-more" id="tb-more">残りの10銘柄も見る</button>
     </div>
     <p class="tb-note">対象は、2015年12月〜2025年11月に上場していて、1日の売買代金の中央値が3億円以上の約700銘柄です。表は、期間中に「日経平均に勝った率」が70%以上だった銘柄を、日経平均との差が大きい順に並べた上位20です。前半は2016〜2020年、後半は2021年以降です。上の答え合わせのとおり、こうした過去の好成績は次の期間に続いていません。表は「過去に勝っていた銘柄の例」で、今後も勝つ銘柄や、買ってよい銘柄の一覧ではありません。銘柄名を押すとYahoo!ファイナンスの株価ページを開きます。</p>
   </section>
@@ -213,7 +245,20 @@ const DATA = JSON.parse(document.getElementById('tb-data').textContent);
 const dash = (() => {
   const draws = {}; let params = {};
   try { const h = new URLSearchParams(location.hash.slice(1)); h.forEach((v, k) => { params[k] = v; }); } catch (e) {}
-  const run1 = (n) => document.querySelectorAll(`[data-draw="${n}"]`).forEach((el) => { try { draws[n](el); } catch (e) { console.error(n, e); } });
+  const MOBILE_TITLE = {drow: [0], dcond: [1], srows: [1]};
+  const MOBILE_FULL = {srows: [7]};
+  const MOBILE_HIDE = {drow: [5, 6, 7], dcond: [0], srows: [0, 2, 5, 6, 8]};
+  const label = (n, el) => {
+    if (el.tagName !== 'TBODY') return;
+    const ths = [...el.closest('table').querySelectorAll('thead th')].map((th) => th.textContent.trim());
+    el.querySelectorAll('tr').forEach((tr) => [...tr.children].forEach((td, i) => {
+      td.setAttribute('data-label', ths[i] || '');
+      if ((MOBILE_TITLE[n] || []).includes(i)) td.classList.add('m-title');
+      if ((MOBILE_HIDE[n] || []).includes(i)) td.classList.add('m-hide');
+      if ((MOBILE_FULL[n] || []).includes(i)) td.classList.add('m-full');
+    }));
+  };
+  const run1 = (n) => document.querySelectorAll(`[data-draw="${n}"]`).forEach((el) => { try { draws[n](el); label(n, el); } catch (e) { console.error(n, e); } });
   const runAll = () => Object.keys(draws).forEach(run1);
   let t; window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(runAll, 150); });
   document.addEventListener('DOMContentLoaded', runAll);
@@ -235,6 +280,16 @@ const dash = (() => {
   let saved = null; try { saved = localStorage.getItem('tb-theme'); } catch (e) {}
   if (saved) apply(saved);
   btns.forEach((b) => b.addEventListener('click', () => { apply(b.dataset.theme); try { localStorage.setItem('tb-theme', b.dataset.theme); } catch (e) {} dash.draw('seaschart'); dash.draw('yearchart'); dash.draw('wdchart'); }));
+})();
+
+(function () {
+  const btn = document.getElementById('tb-more');
+  if (!btn) return;
+  btn.addEventListener('click', () => {
+    const t = document.querySelector('#stocks .tb-table');
+    const open = t.classList.toggle('open');
+    btn.textContent = open ? '上位10銘柄だけ表示' : '残りの10銘柄も見る';
+  });
 })();
 
 const T = {
