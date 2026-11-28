@@ -1,0 +1,47 @@
+[
+ {
+  "anomaly": "掉尾の一振",
+  "universe": 700,
+  "top_late": 0.33,
+  "all_late": 1.16,
+  "bottom_late": 1.72,
+  "top_hit": 54,
+  "corr": -0.04
+ },
+ {
+  "anomaly": "ハロウィーン効果",
+  "universe": 700,
+  "top_late": 3.52,
+  "all_late": 2.3,
+  "bottom_late": 5.94,
+  "top_hit": 40,
+  "corr": 0.02
+ },
+ {
+  "anomaly": "1月効果",
+  "universe": 700,
+  "top_late": -1.89,
+  "all_late": -0.32,
+  "bottom_late": 0.71,
+  "top_hit": 40,
+  "corr": -0.09
+ },
+ {
+  "anomaly": "3月 権利取り",
+  "universe": 700,
+  "top_late": 0.92,
+  "all_late": 2.59,
+  "bottom_late": 3.88,
+  "top_hit": 62,
+  "corr": -0.18
+ },
+ {
+  "anomaly": "9月 権利取り",
+  "universe": 700,
+  "top_late": 1.2,
+  "all_late": 0.82,
+  "bottom_late": 0.32,
+  "top_hit": 64,
+  "corr": 0.07
+ }
+]

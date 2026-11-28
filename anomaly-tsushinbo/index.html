@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>アノマリーの通信簿｜株の季節の法則を23年分のデータで採点</title>
+<meta name="description" content="日経平均でよく語られる7つのアノマリー（株の季節の法則）を、2003年〜2026年の実データで5段階評価。個別株約700銘柄の答え合わせも。">
+<meta property="og:title" content="アノマリーの通信簿"><meta property="og:description" content="株のアノマリー7つを23年分のデータで採点。本物は2つだけ。">
+<script src="d3.min.js"></script>
+</head><body>
+<style>
+html,body{margin:0;background:#0b1220}
+body:has(.tb.bbg){background:#000}
+.dash-select{appearance:none;border:1px solid;border-radius:6px;padding:6px 28px 6px 10px;font-size:13px;font-family:inherit}
+.tb{--bg:#0b1220;--panel:#111a2b;--panel2:#16213a;--line:#22304a;--fg:#e6edf7;--muted:#8a9ab3;--accent:#3b82f6;--accent-soft:rgba(59,130,246,.18);--pos:#22c55e;--neg:#ef4444;--mid:#f59e0b;--hl:#e6edf7;
+  --font:var(--font-anthropic-sans);--num:var(--font-anthropic-sans);--radius:10px;--case:none;--track:0;
+  background:var(--bg);color:var(--fg);font-family:var(--font);padding:20px;display:flex;flex-direction:column;gap:16px;min-height:100%}
+.tb.bbg{--bg:#000;--panel:#050505;--panel2:#0c0c0c;--line:#3a2a00;--fg:#f2f2f2;--muted:#ffb000;--accent:#ff9900;--accent-soft:rgba(255,153,0,.22);--pos:#00d26a;--neg:#ff3b30;--mid:#ffd400;--hl:#ff9900;
+  --font:"IBM Plex Mono","SFMono-Regular",Menlo,Consolas,monospace;--num:"IBM Plex Mono","SFMono-Regular",Menlo,Consolas,monospace;--radius:0;--case:uppercase;--track:.04em;padding:10px;gap:8px}
+.tb *{box-sizing:border-box}
+.tb-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.tb-title{margin:0;font-size:26px;font-weight:600;letter-spacing:-.01em;color:var(--fg)}
+.tb.bbg .tb-title{font-size:20px;color:#000;background:var(--accent);padding:2px 8px;letter-spacing:.06em}
+.tb-sub{margin:4px 0 0;color:var(--muted);font-size:13px}
+.tb-seg{display:inline-flex;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+.tb-seg button{all:unset;cursor:pointer;padding:6px 12px;font-size:12px;color:var(--muted);font-family:var(--font)}
+.tb-seg button[aria-pressed="true"]{background:var(--accent);color:#fff}
+.tb.bbg .tb-seg button[aria-pressed="true"]{color:#000}
+.tb-panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
+.tb.bbg .tb-panel{padding:8px 10px;border-color:#262626}
+.tb-h{margin:0 0 10px;font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.tb.bbg .tb-h{color:var(--accent);border-bottom:1px solid #262626;padding-bottom:4px}
+.tb-note{color:var(--muted);font-size:12px;margin:8px 0 0;line-height:1.6;text-transform:none}
+.tb.bbg .tb-note{color:#a0a0a0}
+.tb-hero{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,2fr);gap:16px;align-items:center}
+@media (max-width:640px){.tb-hero{grid-template-columns:1fr}}
+.tb-grade{display:flex;align-items:center;gap:14px}
+.tb-gnum{font-family:var(--num);font-size:64px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums;width:84px;height:84px;display:flex;align-items:center;justify-content:center;border-radius:var(--radius);background:var(--accent-soft);color:var(--hl)}
+.tb-hname{font-size:22px;font-weight:600}
+.tb-hdesc{color:var(--muted);font-size:13px;margin-top:2px}
+.tb-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
+.tb-kpi{background:var(--panel2);border:1px solid var(--line);border-radius:var(--radius);padding:10px 12px}
+.tb.bbg .tb-kpi{background:#000;border-color:#262626;padding:6px 8px}
+.tb-kl{font-size:11px;color:var(--muted);text-transform:var(--case);letter-spacing:var(--track)}
+.tb-kv{font-family:var(--num);font-size:22px;font-weight:600;font-variant-numeric:tabular-nums;margin-top:2px}
+.tb.bbg .tb-kv{color:#fff}
+.tb-pos{color:var(--pos)!important}.tb-neg{color:var(--neg)!important}.tb-mid{color:var(--mid)!important}
+.tb-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.tb-card{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:6px;padding:12px;border-radius:var(--radius);border:1px solid var(--line);background:var(--panel2);font-family:var(--font)}
+.tb-card[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.tb-card:focus-visible{outline:2px solid var(--accent)}
+.tb-card .cn{font-size:13px;font-weight:600;color:var(--fg)}
+.tb-card .cg{font-family:var(--num);font-size:30px;font-weight:700;line-height:1}
+.tb-card .cs{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.g5{background:rgba(34,197,94,.22)}.g4{background:rgba(34,197,94,.12)}.g3{background:rgba(245,158,11,.14)}.g2{background:rgba(138,154,179,.10)}.g1{background:rgba(239,68,68,.16)}
+.tb.bbg .g5,.tb.bbg .g4,.tb.bbg .g3,.tb.bbg .g2,.tb.bbg .g1{background:#000}
+.gc5,.gc4{color:var(--pos)}.gc3{color:var(--mid)}.gc2{color:var(--muted)}.gc1{color:var(--neg)}
+.tb-legend{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--muted);margin-top:8px}
+.tb-detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+@media (max-width:760px){.tb-detail{grid-template-columns:1fr}}
+.tb-chart{position:relative;min-height:220px}
+.tb-chart svg text{fill:var(--muted);font-size:11px;font-family:var(--font)}
+.tb-chart .grid line{stroke:var(--line)}
+.tb-chart .domain{stroke:var(--line)}
+.tb-tip{position:absolute;pointer-events:none;background:var(--panel2);border:1px solid var(--accent);color:var(--fg);border-radius:6px;padding:4px 8px;font-size:12px;white-space:nowrap;font-family:var(--num);z-index:2}
+.tb-tw{overflow-x:auto}
+.tb-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:13px}
+.tb-table th,.tb-table td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.tb.bbg .tb-table th,.tb.bbg .tb-table td{padding:3px 6px;border-bottom-color:#1a1a1a}
+.tb-table th{font-size:11px;color:var(--muted);font-weight:600;text-transform:var(--case);letter-spacing:var(--track)}
+.tb-table th:first-child,.tb-table td:first-child,.tb-table .l{text-align:left}
+.tb-table tbody tr:hover td{background:var(--accent-soft)}
+.tb.bbg .tb-table tbody tr:nth-child(even) td{background:#0a0a0a}
+.tb-gauge{height:6px;background:var(--line);border-radius:3px;position:relative;margin-top:8px}
+.tb-gauge i{position:absolute;top:-3px;width:3px;height:12px;background:var(--hl);border-radius:1px}
+.tb-report{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:6px;line-height:1.7;font-size:14px}
+.tb-report b{color:var(--hl);font-variant-numeric:tabular-nums}
+.tb-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.tb .dash-select{background-color:var(--panel2);color:var(--fg);border-color:var(--line)}
+.tb-verdict{border-left:3px solid var(--mid);padding:6px 10px;background:var(--panel2);font-size:14px;line-height:1.7;margin-bottom:10px}
+.tb-verdict b{color:var(--hl)}
+.tb-disclaimer{margin:6px 0 0;font-size:11px;color:var(--muted);opacity:.85}
+.tb-link{color:var(--accent);text-decoration:none;border-bottom:1px dotted var(--accent)}
+.tb-link:hover{border-bottom-style:solid}
+.tb-link::after{content:" ↗";font-size:10px}
+.tb details summary{cursor:pointer;color:var(--muted);font-size:13px}
+.tb-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+@media (max-width:760px){.tb-two{grid-template-columns:1fr}}
+.tb-sub2{font-size:12px;color:var(--muted);margin:0 0 6px;text-transform:var(--case);letter-spacing:var(--track)}
+</style>
+
+<div class="tb" id="tb">
+  <header class="tb-top" id="top">
+    <div>
+      <h1 class="tb-title">アノマリーの通信簿</h1>
+      <p class="tb-sub">日経平均でよく語られる7つのアノマリーを、<span data-draw="period" data-source="meta">—</span>の実データで採点しました。評定は5段階で、5が「本物」、1が「逆効果」です。</p>
+      <p class="tb-disclaimer">過去データの統計的な検証結果で、将来の値動きを保証するものではありません。投資助言や特定銘柄の推奨ではなく、売買の判断はご自身でお願いします。</p>
+    </div>
+    <div class="tb-seg" role="group" aria-label="デザインの切り替え">
+      <button type="button" data-theme="koyfin" aria-pressed="true">Koyfin風</button>
+      <button type="button" data-theme="bbg" aria-pressed="false">Bloomberg風</button>
+    </div>
+  </header>
+
+  <section class="tb-panel" id="hero">
+    <h2 class="tb-h">いまの時期に当たるアノマリー</h2>
+    <div class="tb-hero">
+      <div class="tb-grade">
+        <div class="tb-gnum" data-draw="hgrade">—</div>
+        <div><div class="tb-hname" data-draw="hname">—</div><div class="tb-hdesc" data-draw="hdesc">—</div></div>
+      </div>
+      <div class="tb-kpis">
+        <div class="tb-kpi"><div class="tb-kl">勝率</div><div class="tb-kv" data-draw="hwin">—</div></div>
+        <div class="tb-kpi"><div class="tb-kl">平均リターン</div><div class="tb-kv" data-draw="havg">—</div></div>
+        <div class="tb-kpi"><div class="tb-kl">平常時との差</div><div class="tb-kv" data-draw="hexc">—</div></div>
+        <div class="tb-kpi"><div class="tb-kl">直近3年の平均</div><div class="tb-kv" data-draw="hrec">—</div></div>
+      </div>
+    </div>
+    <p class="tb-note" data-draw="hnote">—</p>
+  </section>
+
+  <section class="tb-panel" id="cards">
+    <h2 class="tb-h">通信簿（押すと下の詳細が切り替わります）</h2>
+    <div class="tb-cards" data-draw="cards" data-source="anomalies"></div>
+    <div class="tb-legend"><span class="gc5">5 本物（統計的に有意・直近も効く）</span><span class="gc4">4 有望</span><span class="gc3">3 わずかに効く</span><span class="gc2">2 効かない</span><span class="gc1">1 逆効果</span></div>
+  </section>
+
+  <section class="tb-panel" id="detail">
+    <h2 class="tb-h">詳細：<span data-draw="dname">—</span></h2>
+    <div class="tb-detail">
+      <div>
+        <p class="tb-sub2">1年の平均的な値動き（年初＝0%、2004〜2025年の平均）と、このアノマリーの期間</p>
+        <div class="tb-chart" data-draw="seaschart" data-source="seasonal"></div>
+      </div>
+      <div>
+        <p class="tb-sub2">年ごとのリターン</p>
+        <div class="tb-chart" data-draw="yearchart" data-source="yearly"></div>
+      </div>
+    </div>
+    <div class="tb-two" style="margin-top:12px">
+      <div class="tb-tw">
+        <p class="tb-sub2">成績表</p>
+        <table class="tb-table" data-source="anomalies" data-row-key="name">
+          <thead><tr><th data-field="name">項目</th><th data-field="n">回数</th><th data-field="win">勝率</th><th data-field="avg">平均</th><th data-field="excess">平常時との差</th><th data-field="p">p値</th><th data-field="early">前半</th><th data-field="late">後半</th><th data-field="recent">直近3年</th></tr></thead>
+          <tbody data-draw="drow"></tbody>
+        </table>
+      </div>
+      <div class="tb-tw">
+        <p class="tb-sub2">地合い別の勝率（エントリー直前20営業日）</p>
+        <table class="tb-table" data-source="conditions" data-row-key="name,cond">
+          <thead><tr><th data-field="name">アノマリー</th><th data-field="cond">直前の地合い</th><th data-field="n">回数</th><th data-field="win">勝率</th><th data-field="avg">平均</th></tr></thead>
+          <tbody data-draw="dcond"></tbody>
+        </table>
+        <p class="tb-note" data-draw="dcondnote">—</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="tb-panel" id="stocks">
+    <h2 class="tb-h">個別株：アノマリーは「銘柄ごと」に効くのか</h2>
+    <div class="tb-row"><select class="dash-select" data-draw="spick" aria-label="アノマリーを選ぶ" data-source="persist"></select></div>
+    <div class="tb-verdict" data-draw="sverdict" data-source="persist">—</div>
+    <div class="tb-tw">
+      <table class="tb-table" data-source="stocks" data-row-key="anomaly,code">
+        <thead><tr><th data-field="code">コード</th><th data-field="name" class="l">銘柄</th><th data-field="n">回数</th><th data-field="beat">日経に勝った率</th><th data-field="excess">日経との差（平均）</th><th data-field="early">前半</th><th data-field="late">後半</th><th data-field="steady" class="l">一貫性</th><th data-field="tv">売買代金（億円/日）</th></tr></thead>
+        <tbody data-draw="srows"></tbody>
+      </table>
+    </div>
+    <p class="tb-note">対象は、2015年12月〜2025年11月に上場していて、1日の売買代金の中央値が3億円以上の約700銘柄です。表は、期間中に「日経平均に勝った率」が70%以上だった銘柄を、日経平均との差が大きい順に並べた上位20です。前半は2016〜2020年、後半は2021年以降です。上の答え合わせのとおり、こうした過去の好成績は次の期間に続いていません。表は「過去に勝っていた銘柄の例」で、今後も勝つ銘柄や、買ってよい銘柄の一覧ではありません。銘柄名を押すとYahoo!ファイナンスの株価ページを開きます。</p>
+  </section>
+
+  <div class="tb-two">
+    <section class="tb-panel" id="regime">
+      <h2 class="tb-h">地合いチェック</h2>
+      <div class="tb-kpis">
+        <div class="tb-kpi"><div class="tb-kl">データ最終日</div><div class="tb-kv" data-draw="rdate" data-source="now" data-field="date" data-row="0">—</div></div>
+        <div class="tb-kpi"><div class="tb-kl">日経平均</div><div class="tb-kv" data-draw="rclose" data-source="now" data-field="close" data-row="0">—</div></div>
+        <div class="tb-kpi"><div class="tb-kl">年初来</div><div class="tb-kv" data-draw="rytd" data-source="now" data-field="ytd" data-row="0">—</div></div>
+      </div>
+      <div class="tb-kpis" style="margin-top:10px">
+        <div class="tb-kpi"><div class="tb-kl">直前20営業日の騰落</div><div class="tb-kv" data-draw="rmom" data-source="now" data-field="mom" data-row="0">—</div><div class="tb-gauge" data-draw="gmom"></div><div class="tb-kl" style="margin-top:6px" data-draw="gmomt">—</div></div>
+        <div class="tb-kpi"><div class="tb-kl">ボラティリティ（年率）</div><div class="tb-kv" data-draw="rvol" data-source="now" data-field="vol" data-row="0">—</div><div class="tb-gauge" data-draw="gvol"></div><div class="tb-kl" style="margin-top:6px" data-draw="gvolt">—</div></div>
+      </div>
+    </section>
+    <section class="tb-panel" id="report">
+      <h2 class="tb-h">自動レポート</h2>
+      <ol class="tb-report" data-draw="report" data-source="anomalies now persist"></ol>
+    </section>
+  </div>
+
+  <section class="tb-panel" id="weekday">
+    <h2 class="tb-h">おまけ：曜日ごとの平均騰落率（1日あたり）</h2>
+    <div class="tb-chart" data-draw="wdchart" data-source="weekday" style="min-height:160px"></div>
+  </section>
+
+  <details class="tb-panel" id="notes">
+    <summary>採点の前提と限界</summary>
+    <ul class="tb-note">
+      <li>期間：バブル崩壊後の大底（2003年4月28日、7,607円）を越えた2003年5月から始めています。</li>
+      <li>評定：5＝平常時より有利で統計的に有意（p値0.05未満）かつ直近3年も有利、4＝p値0.1未満、3＝平常時より0.1%以上有利、2＝差がない、1＝逆方向に有意。Sell in May は「下がれば成立」として採点しています。</li>
+      <li>平常時との差：同じ日数を、いつでもよいので持っていた場合の平均との差です。</li>
+      <li>データ：GitHubで公開されていた日足CSVを使っており、公式データではありません。日経平均は2本をつなぎ、重なる2,784日分の終値の差は0.5%以内でした。</li>
+      <li>取引コスト・税金・配当は含みません（個別株は調整後終値を使用）。</li>
+      <li>年1回のアノマリーは検証回数が22〜24回、個別株は9〜10回しかありません。</li>
+      <li>このページが配っているのは検証結果の統計だけで、株価の元データは含みません。データの取得や外部APIの呼び出しは行いません。</li>
+      <li>「日経平均株価」は株式会社日本経済新聞社の著作物です。本ページの数値は個人が独自に計算したもので、同社とは関係ありません。</li>
+      <li>本ページは情報提供を目的とした個人の検証結果です。投資助言や特定銘柄の推奨ではなく、掲載内容による損害の責任は負いかねます。</li>
+    </ul>
+  </details>
+</div>
+
+
+<script id="tb-data" type="application/json">{"anomalies": [{"name": "掉尾の一振", "desc": "12月（11/25前後〜大納会）に上がりやすい", "logic": "年末の節税売り一巡・ボーナス資金・海外勢の休暇前買い戻し", "n": 23, "win": 82.6, "avg": 2.81, "base": 0.85, "excess": 1.96, "p": 0.016, "early": 6.31, "late": -0.4, "decay": "弱まっている", "verdict": "有効性あり（要注意）", "order": 1, "grade": 5, "recent": 2.12, "nrec": 3, "ws": "11-25", "we": "12-31", "inverse": false}, {"name": "ハロウィーン効果", "desc": "10月末に買い翌4月末に売ると強い", "logic": "冬場の資金流入・夏の閑散期を避ける", "n": 22, "win": 77.3, "avg": 8.76, "base": 4.44, "excess": 4.32, "p": 0.017, "early": 11.85, "late": 5.67, "decay": "弱まっている", "verdict": "有効性あり（要注意）", "order": 2, "grade": 5, "recent": 8.95, "nrec": 2, "ws": "10-25", "we": "04-30", "inverse": false}, {"name": "Sell in May（5〜10月）", "desc": "5月〜10月は弱い（マイナスなら成立）", "logic": "ハロウィーン効果の裏返し。夏枯れ相場", "n": 24, "win": 58.3, "avg": 4.4, "base": 4.44, "excess": -0.04, "p": 0.195, "early": 0.62, "late": 8.19, "decay": "強まっている", "verdict": "確認できず", "order": 3, "grade": 2, "recent": 14.55, "nrec": 4, "ws": "05-01", "we": "10-31", "inverse": true}, {"name": "1月効果", "desc": "1月に上がりやすい", "logic": "年初の新規資金・年末売りの反動", "n": 23, "win": 52.2, "avg": -0.57, "base": 0.71, "excess": -1.28, "p": 0.587, "early": -2.15, "late": 0.88, "decay": "強まっている", "verdict": "確認できず", "order": 4, "grade": 2, "recent": 4.71, "nrec": 4, "ws": "01-01", "we": "01-31", "inverse": false}, {"name": "3月 権利取り", "desc": "期末配当・優待の権利取りで3月後半まで買われる", "logic": "配当・株主優待の権利獲得買い", "n": 23, "win": 52.2, "avg": 1.14, "base": 0.85, "excess": 0.29, "p": 0.475, "early": 3.48, "late": -1.0, "decay": "弱まっている", "verdict": "弱い兆候", "order": 5, "grade": 3, "recent": -0.58, "nrec": 4, "ws": "02-20", "we": "03-27", "inverse": false}, {"name": "月末月初効果", "desc": "月末最終日〜翌月3営業日（4日間）", "logic": "給与・年金・投信の定期買付が月初に集中", "n": 282, "win": 55.7, "avg": 0.06, "base": 0.14, "excess": -0.09, "p": 0.768, "early": 0.2, "late": -0.09, "decay": "弱まっている", "verdict": "確認できず", "order": 6, "grade": 2, "recent": -0.02, "nrec": 4, "ws": "", "we": "", "inverse": false}, {"name": "SQ週", "desc": "第2金曜（SQ）までの1週間は値動きが荒れやすいと言われる（ここでは上がりやすいかを確認）", "logic": "先物・オプションの清算に向けたポジション調整", "n": 282, "win": 55.0, "avg": 0.03, "base": 0.18, "excess": -0.15, "p": 0.9, "early": -0.45, "late": 0.5, "decay": "強まっている", "verdict": "確認できず", "order": 7, "grade": 2, "recent": 1.38, "nrec": 4, "ws": "", "we": "", "inverse": false}], "conditions": [{"name": "掉尾の一振", "cond": "直前20日 上昇", "n": 17, "win": 76, "avg": 1.71}, {"name": "掉尾の一振", "cond": "直前20日 下落", "n": 6, "win": 100, "avg": 5.92}, {"name": "掉尾の一振", "cond": "低ボラ（≤18.5%）", "n": 12, "win": 75, "avg": 3.3}, {"name": "掉尾の一振", "cond": "高ボラ（>18.5%）", "n": 11, "win": 91, "avg": 2.28}, {"name": "ハロウィーン効果", "cond": "直前20日 上昇", "n": 10, "win": 80, "avg": 9.75}, {"name": "ハロウィーン効果", "cond": "直前20日 下落", "n": 12, "win": 75, "avg": 7.93}, {"name": "ハロウィーン効果", "cond": "低ボラ（≤19.9%）", "n": 11, "win": 82, "avg": 9.5}, {"name": "ハロウィーン効果", "cond": "高ボラ（>19.9%）", "n": 11, "win": 73, "avg": 8.02}, {"name": "1月効果", "cond": "直前20日 上昇", "n": 16, "win": 50, "avg": -0.98}, {"name": "1月効果", "cond": "直前20日 下落", "n": 7, "win": 57, "avg": 0.36}, {"name": "1月効果", "cond": "低ボラ（≤16.5%）", "n": 12, "win": 67, "avg": 0.94}, {"name": "1月効果", "cond": "高ボラ（>16.5%）", "n": 11, "win": 36, "avg": -2.22}, {"name": "3月 権利取り", "cond": "直前20日 上昇", "n": 14, "win": 43, "avg": 0.39}, {"name": "3月 権利取り", "cond": "直前20日 下落", "n": 9, "win": 67, "avg": 2.3}, {"name": "3月 権利取り", "cond": "低ボラ（≤17.1%）", "n": 12, "win": 42, "avg": -0.55}, {"name": "3月 権利取り", "cond": "高ボラ（>17.1%）", "n": 11, "win": 64, "avg": 2.98}], "now": [{"date": "2026-11-12", "close": 60819, "mom": -10.2, "vol": 36.4, "vmed": 18.5, "mom_pct": 3, "vol_pct": 94, "ytd": 17.3}], "seasonal": [{"md": "01-01", "avg": 0.0, "up": 0}, {"md": "01-02", "avg": 0.0, "up": 0}, {"md": "01-03", "avg": 0.0, "up": 0}, {"md": "01-04", "avg": 0.0, "up": 0}, {"md": "01-05", "avg": -0.09, "up": 27}, {"md": "01-06", "avg": -0.34, "up": 32}, {"md": "01-07", "avg": -0.21, "up": 50}, {"md": "01-08", "avg": -0.13, "up": 50}, {"md": "01-09", "avg": 0.12, "up": 50}, {"md": "01-10", "avg": -0.05, "up": 45}, {"md": "01-11", "avg": 0.14, "up": 59}, {"md": "01-12", "avg": 0.17, "up": 55}, {"md": "01-13", "avg": -0.02, "up": 55}, {"md": "01-14", "avg": -0.33, "up": 50}, {"md": "01-15", "avg": -0.35, "up": 45}, {"md": "01-16", "avg": -0.72, "up": 41}, {"md": "01-17", "avg": -0.7, "up": 41}, {"md": "01-18", "avg": -0.6, "up": 50}, {"md": "01-19", "avg": -0.36, "up": 50}, {"md": "01-20", "avg": -0.43, "up": 50}, {"md": "01-21", "avg": -0.92, "up": 45}, {"md": "01-22", "avg": -0.79, "up": 50}, {"md": "01-23", "avg": -0.97, "up": 50}, {"md": "01-24", "avg": -0.77, "up": 50}, {"md": "01-25", "avg": -0.35, "up": 59}, {"md": "01-26", "avg": -0.62, "up": 59}, {"md": "01-27", "avg": -0.46, "up": 64}, {"md": "01-28", "avg": -0.81, "up": 55}, {"md": "01-29", "avg": -0.49, "up": 55}, {"md": "01-30", "avg": -0.81, "up": 45}, {"md": "01-31", "avg": -0.73, "up": 50}, {"md": "02-01", "avg": -0.49, "up": 50}, {"md": "02-02", "avg": -0.29, "up": 55}, {"md": "02-03", "avg": -0.84, "up": 41}, {"md": "02-04", "avg": -0.72, "up": 45}, {"md": "02-05", "avg": -1.09, "up": 45}, {"md": "02-06", "avg": -0.97, "up": 50}, {"md": "02-07", "avg": -0.98, "up": 45}, {"md": "02-08", "avg": -1.01, "up": 41}, {"md": "02-09", "avg": -1.29, "up": 50}, {"md": "02-10", "avg": -1.26, "up": 50}, {"md": "02-11", "avg": -1.26, "up": 50}, {"md": "02-12", "avg": -1.1, "up": 50}, {"md": "02-13", "avg": -0.99, "up": 55}, {"md": "02-14", "avg": -0.86, "up": 50}, {"md": "02-15", "avg": -0.44, "up": 50}, {"md": "02-16", "avg": -0.13, "up": 50}, {"md": "02-17", "avg": -0.2, "up": 50}, {"md": "02-18", "avg": 0.16, "up": 45}, {"md": "02-19", "avg": 0.17, "up": 50}, {"md": "02-20", "avg": -0.17, "up": 50}, {"md": "02-21", "avg": 0.1, "up": 50}, {"md": "02-22", "avg": 0.13, "up": 50}, {"md": "02-23", "avg": 0.26, "up": 50}, {"md": "02-24", "avg": -0.09, "up": 50}, {"md": "02-25", "avg": 0.38, "up": 45}, {"md": "02-26", "avg": 0.17, "up": 45}, {"md": "02-27", "avg": 0.25, "up": 50}, {"md": "02-28", "avg": -0.06, "up": 50}, {"md": "02-29", "avg": -0.21, "up": 50}, {"md": "03-01", "avg": 0.23, "up": 50}, {"md": "03-02", "avg": 0.03, "up": 45}, {"md": "03-03", "avg": -0.06, "up": 45}, {"md": "03-04", "avg": -0.15, "up": 45}, {"md": "03-05", "avg": -0.05, "up": 45}, {"md": "03-06", "avg": 0.2, "up": 45}, {"md": "03-07", "avg": -0.41, "up": 45}, {"md": "03-08", "avg": -0.22, "up": 45}, {"md": "03-09", "avg": -0.17, "up": 45}, {"md": "03-10", "avg": -0.23, "up": 50}, {"md": "03-11", "avg": -0.27, "up": 50}, {"md": "03-12", "avg": -0.29, "up": 50}, {"md": "03-13", "avg": -0.47, "up": 50}, {"md": "03-14", "avg": -1.01, "up": 50}, {"md": "03-15", "avg": -1.2, "up": 45}, {"md": "03-16", "avg": -1.12, "up": 45}, {"md": "03-17", "avg": -0.79, "up": 45}, {"md": "03-18", "avg": -0.48, "up": 45}, {"md": "03-19", "avg": -0.34, "up": 45}, {"md": "03-20", "avg": -0.35, "up": 50}, {"md": "03-21", "avg": -0.15, "up": 50}, {"md": "03-22", "avg": -0.02, "up": 55}, {"md": "03-23", "avg": -0.06, "up": 55}, {"md": "03-24", "avg": 0.36, "up": 55}, {"md": "03-25", "avg": 0.82, "up": 55}, {"md": "03-26", "avg": 1.04, "up": 55}, {"md": "03-27", "avg": 1.33, "up": 55}, {"md": "03-28", "avg": 1.05, "up": 50}, {"md": "03-29", "avg": 1.23, "up": 50}, {"md": "03-30", "avg": 1.08, "up": 50}, {"md": "03-31", "avg": 0.68, "up": 50}, {"md": "04-01", "avg": 0.42, "up": 50}, {"md": "04-02", "avg": 0.89, "up": 50}, {"md": "04-03", "avg": 1.19, "up": 50}, {"md": "04-04", "avg": 1.12, "up": 55}, {"md": "04-05", "avg": 1.08, "up": 55}, {"md": "04-06", "avg": 1.06, "up": 55}, {"md": "04-07", "avg": 0.82, "up": 55}, {"md": "04-08", "avg": 1.21, "up": 55}, {"md": "04-09", "avg": 1.16, "up": 55}, {"md": "04-10", "avg": 1.49, "up": 55}, {"md": "04-11", "avg": 1.34, "up": 55}, {"md": "04-12", "avg": 1.18, "up": 55}, {"md": "04-13", "avg": 1.35, "up": 55}, {"md": "04-14", "avg": 1.52, "up": 55}, {"md": "04-15", "avg": 1.24, "up": 50}, {"md": "04-16", "avg": 1.15, "up": 50}, {"md": "04-17", "avg": 1.35, "up": 50}, {"md": "04-18", "avg": 1.28, "up": 50}, {"md": "04-19", "avg": 1.19, "up": 50}, {"md": "04-20", "avg": 1.25, "up": 50}, {"md": "04-21", "avg": 1.34, "up": 50}, {"md": "04-22", "avg": 1.53, "up": 50}, {"md": "04-23", "avg": 1.79, "up": 50}, {"md": "04-24", "avg": 1.78, "up": 50}, {"md": "04-25", "avg": 1.85, "up": 45}, {"md": "04-26", "avg": 2.05, "up": 50}, {"md": "04-27", "avg": 2.09, "up": 50}, {"md": "04-28", "avg": 1.84, "up": 50}, {"md": "04-29", "avg": 1.84, "up": 50}, {"md": "04-30", "avg": 1.93, "up": 50}, {"md": "05-01", "avg": 1.89, "up": 45}, {"md": "05-02", "avg": 2.04, "up": 50}, {"md": "05-03", "avg": 2.04, "up": 50}, {"md": "05-04", "avg": 2.04, "up": 50}, {"md": "05-05", "avg": 2.04, "up": 50}, {"md": "05-06", "avg": 1.92, "up": 50}, {"md": "05-07", "avg": 1.91, "up": 50}, {"md": "05-08", "avg": 2.09, "up": 55}, {"md": "05-09", "avg": 1.8, "up": 55}, {"md": "05-10", "avg": 1.84, "up": 55}, {"md": "05-11", "avg": 1.74, "up": 55}, {"md": "05-12", "avg": 1.53, "up": 55}, {"md": "05-13", "avg": 1.65, "up": 50}, {"md": "05-14", "avg": 1.54, "up": 55}, {"md": "05-15", "avg": 1.76, "up": 55}, {"md": "05-16", "avg": 1.55, "up": 50}, {"md": "05-17", "avg": 1.47, "up": 45}, {"md": "05-18", "avg": 1.5, "up": 36}, {"md": "05-19", "avg": 1.77, "up": 45}, {"md": "05-20", "avg": 1.96, "up": 45}, {"md": "05-21", "avg": 1.87, "up": 45}, {"md": "05-22", "avg": 2.03, "up": 50}, {"md": "05-23", "avg": 1.4, "up": 45}, {"md": "05-24", "avg": 1.33, "up": 50}, {"md": "05-25", "avg": 1.26, "up": 50}, {"md": "05-26", "avg": 1.59, "up": 50}, {"md": "05-27", "avg": 1.76, "up": 50}, {"md": "05-28", "avg": 2.18, "up": 50}, {"md": "05-29", "avg": 2.4, "up": 50}, {"md": "05-30", "avg": 2.07, "up": 50}, {"md": "05-31", "avg": 2.04, "up": 45}, {"md": "06-01", "avg": 2.21, "up": 45}, {"md": "06-02", "avg": 2.3, "up": 45}, {"md": "06-03", "avg": 2.22, "up": 45}, {"md": "06-04", "avg": 2.43, "up": 45}, {"md": "06-05", "avg": 2.44, "up": 45}, {"md": "06-06", "avg": 2.46, "up": 45}, {"md": "06-07", "avg": 2.4, "up": 50}, {"md": "06-08", "avg": 2.27, "up": 45}, {"md": "06-09", "avg": 2.07, "up": 45}, {"md": "06-10", "avg": 2.58, "up": 45}, {"md": "06-11", "avg": 2.75, "up": 50}, {"md": "06-12", "avg": 2.57, "up": 45}, {"md": "06-13", "avg": 1.85, "up": 50}, {"md": "06-14", "avg": 2.13, "up": 50}, {"md": "06-15", "avg": 2.02, "up": 50}, {"md": "06-16", "avg": 2.34, "up": 50}, {"md": "06-17", "avg": 2.33, "up": 50}, {"md": "06-18", "avg": 2.29, "up": 50}, {"md": "06-19", "avg": 2.38, "up": 50}, {"md": "06-20", "avg": 2.4, "up": 50}, {"md": "06-21", "avg": 2.73, "up": 50}, {"md": "06-22", "avg": 2.96, "up": 55}, {"md": "06-23", "avg": 2.79, "up": 55}, {"md": "06-24", "avg": 2.66, "up": 55}, {"md": "06-25", "avg": 2.53, "up": 55}, {"md": "06-26", "avg": 2.63, "up": 59}, {"md": "06-27", "avg": 2.73, "up": 55}, {"md": "06-28", "avg": 3.18, "up": 55}, {"md": "06-29", "avg": 3.11, "up": 59}, {"md": "06-30", "avg": 3.25, "up": 59}, {"md": "07-01", "avg": 3.32, "up": 59}, {"md": "07-02", "avg": 3.29, "up": 59}, {"md": "07-03", "avg": 3.47, "up": 59}, {"md": "07-04", "avg": 3.61, "up": 59}, {"md": "07-05", "avg": 3.6, "up": 59}, {"md": "07-06", "avg": 3.25, "up": 59}, {"md": "07-07", "avg": 3.1, "up": 59}, {"md": "07-08", "avg": 2.55, "up": 59}, {"md": "07-09", "avg": 2.88, "up": 59}, {"md": "07-10", "avg": 2.84, "up": 59}, {"md": "07-11", "avg": 3.02, "up": 59}, {"md": "07-12", "avg": 2.86, "up": 59}, {"md": "07-13", "avg": 3.2, "up": 59}, {"md": "07-14", "avg": 3.36, "up": 59}, {"md": "07-15", "avg": 3.42, "up": 59}, {"md": "07-16", "avg": 3.32, "up": 59}, {"md": "07-17", "avg": 3.4, "up": 59}, {"md": "07-18", "avg": 3.0, "up": 59}, {"md": "07-19", "avg": 3.14, "up": 59}, {"md": "07-20", "avg": 3.2, "up": 59}, {"md": "07-21", "avg": 3.43, "up": 59}, {"md": "07-22", "avg": 3.38, "up": 59}, {"md": "07-23", "avg": 3.58, "up": 55}, {"md": "07-24", "avg": 3.77, "up": 55}, {"md": "07-25", "avg": 3.38, "up": 55}, {"md": "07-26", "avg": 3.14, "up": 55}, {"md": "07-27", "avg": 3.33, "up": 55}, {"md": "07-28", "avg": 3.31, "up": 55}, {"md": "07-29", "avg": 3.07, "up": 55}, {"md": "07-30", "avg": 3.27, "up": 55}, {"md": "07-31", "avg": 3.38, "up": 55}, {"md": "08-01", "avg": 3.34, "up": 55}, {"md": "08-02", "avg": 2.89, "up": 55}, {"md": "08-03", "avg": 2.68, "up": 50}, {"md": "08-04", "avg": 2.52, "up": 50}, {"md": "08-05", "avg": 1.62, "up": 45}, {"md": "08-06", "avg": 2.29, "up": 55}, {"md": "08-07", "avg": 2.11, "up": 55}, {"md": "08-08", "avg": 2.16, "up": 55}, {"md": "08-09", "avg": 2.17, "up": 55}, {"md": "08-10", "avg": 2.18, "up": 55}, {"md": "08-11", "avg": 2.44, "up": 55}, {"md": "08-12", "avg": 2.42, "up": 55}, {"md": "08-13", "avg": 2.67, "up": 55}, {"md": "08-14", "avg": 2.88, "up": 50}, {"md": "08-15", "avg": 2.87, "up": 55}, {"md": "08-16", "avg": 2.83, "up": 55}, {"md": "08-17", "avg": 2.47, "up": 50}, {"md": "08-18", "avg": 2.41, "up": 45}, {"md": "08-19", "avg": 2.17, "up": 50}, {"md": "08-20", "avg": 2.04, "up": 45}, {"md": "08-21", "avg": 1.78, "up": 45}, {"md": "08-22", "avg": 1.89, "up": 45}, {"md": "08-23", "avg": 2.29, "up": 50}, {"md": "08-24", "avg": 2.15, "up": 50}, {"md": "08-25", "avg": 2.02, "up": 55}, {"md": "08-26", "avg": 2.01, "up": 55}, {"md": "08-27", "avg": 2.12, "up": 55}, {"md": "08-28", "avg": 2.2, "up": 50}, {"md": "08-29", "avg": 2.24, "up": 50}, {"md": "08-30", "avg": 2.58, "up": 50}, {"md": "08-31", "avg": 2.61, "up": 55}, {"md": "09-01", "avg": 2.47, "up": 55}, {"md": "09-02", "avg": 2.51, "up": 59}, {"md": "09-03", "avg": 2.7, "up": 59}, {"md": "09-04", "avg": 2.39, "up": 55}, {"md": "09-05", "avg": 2.21, "up": 59}, {"md": "09-06", "avg": 2.29, "up": 55}, {"md": "09-07", "avg": 2.34, "up": 50}, {"md": "09-08", "avg": 2.45, "up": 55}, {"md": "09-09", "avg": 2.81, "up": 50}, {"md": "09-10", "avg": 2.97, "up": 55}, {"md": "09-11", "avg": 2.97, "up": 59}, {"md": "09-12", "avg": 3.35, "up": 64}, {"md": "09-13", "avg": 3.64, "up": 64}, {"md": "09-14", "avg": 3.64, "up": 64}, {"md": "09-15", "avg": 3.71, "up": 64}, {"md": "09-16", "avg": 3.7, "up": 64}, {"md": "09-17", "avg": 3.82, "up": 59}, {"md": "09-18", "avg": 3.78, "up": 64}, {"md": "09-19", "avg": 4.49, "up": 68}, {"md": "09-20", "avg": 4.44, "up": 68}, {"md": "09-21", "avg": 4.35, "up": 68}, {"md": "09-22", "avg": 4.13, "up": 68}, {"md": "09-23", "avg": 4.12, "up": 68}, {"md": "09-24", "avg": 4.05, "up": 64}, {"md": "09-25", "avg": 4.1, "up": 64}, {"md": "09-26", "avg": 3.88, "up": 64}, {"md": "09-27", "avg": 4.3, "up": 64}, {"md": "09-28", "avg": 4.0, "up": 64}, {"md": "09-29", "avg": 3.94, "up": 59}, {"md": "09-30", "avg": 3.15, "up": 55}, {"md": "10-01", "avg": 3.24, "up": 64}, {"md": "10-02", "avg": 2.75, "up": 59}, {"md": "10-03", "avg": 2.72, "up": 59}, {"md": "10-04", "avg": 2.77, "up": 59}, {"md": "10-05", "avg": 2.99, "up": 68}, {"md": "10-06", "avg": 3.27, "up": 68}, {"md": "10-07", "avg": 3.2, "up": 68}, {"md": "10-08", "avg": 2.87, "up": 68}, {"md": "10-09", "avg": 3.08, "up": 64}, {"md": "10-10", "avg": 2.9, "up": 64}, {"md": "10-11", "avg": 3.18, "up": 64}, {"md": "10-12", "avg": 2.96, "up": 59}, {"md": "10-13", "avg": 2.99, "up": 59}, {"md": "10-14", "avg": 3.2, "up": 59}, {"md": "10-15", "avg": 3.61, "up": 68}, {"md": "10-16", "avg": 3.27, "up": 64}, {"md": "10-17", "avg": 3.36, "up": 64}, {"md": "10-18", "avg": 3.46, "up": 64}, {"md": "10-19", "avg": 3.29, "up": 64}, {"md": "10-20", "avg": 3.66, "up": 64}, {"md": "10-21", "avg": 3.69, "up": 59}, {"md": "10-22", "avg": 3.43, "up": 64}, {"md": "10-23", "avg": 3.17, "up": 64}, {"md": "10-24", "avg": 3.16, "up": 64}, {"md": "10-25", "avg": 2.81, "up": 59}, {"md": "10-26", "avg": 2.93, "up": 59}, {"md": "10-27", "avg": 2.99, "up": 59}, {"md": "10-28", "avg": 3.3, "up": 64}, {"md": "10-29", "avg": 3.56, "up": 59}, {"md": "10-30", "avg": 3.84, "up": 50}, {"md": "10-31", "avg": 4.31, "up": 59}, {"md": "11-01", "avg": 4.46, "up": 59}, {"md": "11-02", "avg": 4.35, "up": 64}, {"md": "11-03", "avg": 4.35, "up": 64}, {"md": "11-04", "avg": 4.87, "up": 64}, {"md": "11-05", "avg": 5.07, "up": 64}, {"md": "11-06", "avg": 5.39, "up": 68}, {"md": "11-07", "avg": 5.26, "up": 68}, {"md": "11-08", "avg": 5.07, "up": 64}, {"md": "11-09", "avg": 4.95, "up": 64}, {"md": "11-10", "avg": 5.28, "up": 64}, {"md": "11-11", "avg": 5.6, "up": 64}, {"md": "11-12", "avg": 5.7, "up": 64}, {"md": "11-13", "avg": 5.22, "up": 64}, {"md": "11-14", "avg": 5.53, "up": 64}, {"md": "11-15", "avg": 5.93, "up": 64}, {"md": "11-16", "avg": 6.06, "up": 64}, {"md": "11-17", "avg": 6.05, "up": 64}, {"md": "11-18", "avg": 5.91, "up": 64}, {"md": "11-19", "avg": 5.91, "up": 64}, {"md": "11-20", "avg": 5.6, "up": 64}, {"md": "11-21", "avg": 5.61, "up": 64}, {"md": "11-22", "avg": 5.86, "up": 64}, {"md": "11-23", "avg": 5.86, "up": 64}, {"md": "11-24", "avg": 5.87, "up": 64}, {"md": "11-25", "avg": 6.32, "up": 64}, {"md": "11-26", "avg": 6.3, "up": 64}, {"md": "11-27", "avg": 6.24, "up": 64}, {"md": "11-28", "avg": 6.56, "up": 64}, {"md": "11-29", "avg": 6.76, "up": 64}, {"md": "11-30", "avg": 6.77, "up": 64}, {"md": "12-01", "avg": 7.2, "up": 64}, {"md": "12-02", "avg": 7.32, "up": 64}, {"md": "12-03", "avg": 7.87, "up": 64}, {"md": "12-04", "avg": 7.5, "up": 64}, {"md": "12-05", "avg": 7.37, "up": 64}, {"md": "12-06", "avg": 7.33, "up": 68}, {"md": "12-07", "avg": 7.58, "up": 73}, {"md": "12-08", "avg": 7.64, "up": 73}, {"md": "12-09", "avg": 7.83, "up": 68}, {"md": "12-10", "avg": 7.47, "up": 68}, {"md": "12-11", "avg": 7.65, "up": 68}, {"md": "12-12", "avg": 7.94, "up": 68}, {"md": "12-13", "avg": 8.18, "up": 68}, {"md": "12-14", "avg": 7.91, "up": 73}, {"md": "12-15", "avg": 7.69, "up": 73}, {"md": "12-16", "avg": 7.55, "up": 73}, {"md": "12-17", "avg": 7.72, "up": 73}, {"md": "12-18", "avg": 7.76, "up": 73}, {"md": "12-19", "avg": 8.04, "up": 73}, {"md": "12-20", "avg": 7.9, "up": 73}, {"md": "12-21", "avg": 8.08, "up": 73}, {"md": "12-22", "avg": 8.31, "up": 73}, {"md": "12-23", "avg": 8.38, "up": 73}, {"md": "12-24", "avg": 8.49, "up": 73}, {"md": "12-25", "avg": 8.51, "up": 73}, {"md": "12-26", "avg": 9.03, "up": 73}, {"md": "12-27", "avg": 9.32, "up": 73}, {"md": "12-28", "avg": 9.49, "up": 73}, {"md": "12-29", "avg": 9.52, "up": 73}, {"md": "12-30", "avg": 9.25, "up": 73}, {"md": "12-31", "avg": 9.25, "up": 73}], "yearly": [{"name": "掉尾の一振", "year": "2003", "ret": 7.19}, {"name": "掉尾の一振", "year": "2004", "ret": 5.4}, {"name": "掉尾の一振", "year": "2005", "ret": 8.98}, {"name": "掉尾の一振", "year": "2006", "ret": 8.44}, {"name": "掉尾の一振", "year": "2007", "ret": 1.14}, {"name": "掉尾の一振", "year": "2008", "ret": 6.43}, {"name": "掉尾の一振", "year": "2009", "ret": 11.7}, {"name": "掉尾の一振", "year": "2010", "ret": 1.48}, {"name": "掉尾の一振", "year": "2011", "ret": 3.62}, {"name": "掉尾の一振", "year": "2012", "ret": 10.72}, {"name": "掉尾の一振", "year": "2013", "ret": 4.3}, {"name": "掉尾の一振", "year": "2014", "ret": 0.25}, {"name": "掉尾の一振", "year": "2015", "ret": -4.1}, {"name": "掉尾の一振", "year": "2016", "ret": 3.99}, {"name": "掉尾の一振", "year": "2017", "ret": 1.2}, {"name": "掉尾の一振", "year": "2018", "ret": -8.24}, {"name": "掉尾の一振", "year": "2019", "ret": 1.56}, {"name": "掉尾の一振", "year": "2020", "ret": 4.36}, {"name": "掉尾の一振", "year": "2021", "ret": -2.4}, {"name": "掉尾の一振", "year": "2022", "ret": -7.74}, {"name": "掉尾の一振", "year": "2023", "ret": 0.05}, {"name": "掉尾の一振", "year": "2024", "ret": 2.87}, {"name": "掉尾の一振", "year": "2025", "ret": 3.45}, {"name": "ハロウィーン効果", "year": "2003", "ret": 12.51}, {"name": "ハロウィーン効果", "year": "2004", "ret": 3.28}, {"name": "ハロウィーン効果", "year": "2005", "ret": 27.3}, {"name": "ハロウィーン効果", "year": "2006", "ret": 4.2}, {"name": "ハロウィーン効果", "year": "2007", "ret": -14.95}, {"name": "ハロウィーン効果", "year": "2008", "ret": 23.25}, {"name": "ハロウィーン効果", "year": "2009", "ret": 6.7}, {"name": "ハロウィーン効果", "year": "2010", "ret": 4.77}, {"name": "ハロウィーン効果", "year": "2011", "ret": 8.66}, {"name": "ハロウィーン効果", "year": "2012", "ret": 53.07}, {"name": "ハロウィーン効果", "year": "2013", "ret": 1.53}, {"name": "ハロウィーン効果", "year": "2014", "ret": 26.85}, {"name": "ハロウィーン効果", "year": "2015", "ret": -12.04}, {"name": "ハロウィーン効果", "year": "2016", "ret": 10.55}, {"name": "ハロウィーン効果", "year": "2017", "ret": 3.5}, {"name": "ハロウィーン効果", "year": "2018", "ret": 4.65}, {"name": "ハロウィーン効果", "year": "2019", "ret": -11.43}, {"name": "ハロウィーン効果", "year": "2020", "ret": 22.64}, {"name": "ハロウィーン効果", "year": "2021", "ret": -6.13}, {"name": "ハロウィーン効果", "year": "2022", "ret": 5.89}, {"name": "ハロウィーン効果", "year": "2023", "ret": 22.82}, {"name": "ハロウィーン効果", "year": "2024", "ret": -4.93}, {"name": "Sell in May（5〜10月）", "year": "2003", "ret": 34.29}, {"name": "Sell in May（5〜10月）", "year": "2004", "ret": -6.91}, {"name": "Sell in May（5〜10月）", "year": "2005", "ret": 23.67}, {"name": "Sell in May（5〜10月）", "year": "2006", "ret": -3.11}, {"name": "Sell in May（5〜10月）", "year": "2007", "ret": -3.11}, {"name": "Sell in May（5〜10月）", "year": "2008", "ret": -37.7}, {"name": "Sell in May（5〜10月）", "year": "2009", "ret": 11.78}, {"name": "Sell in May（5〜10月）", "year": "2010", "ret": -13.96}, {"name": "Sell in May（5〜10月）", "year": "2011", "ret": -10.15}, {"name": "Sell in May（5〜10月）", "year": "2012", "ret": -4.52}, {"name": "Sell in May（5〜10月）", "year": "2013", "ret": 3.83}, {"name": "Sell in May（5〜10月）", "year": "2014", "ret": 13.31}, {"name": "Sell in May（5〜10月）", "year": "2015", "ret": -2.3}, {"name": "Sell in May（5〜10月）", "year": "2016", "ret": 7.91}, {"name": "Sell in May（5〜10月）", "year": "2017", "ret": 13.99}, {"name": "Sell in May（5〜10月）", "year": "2018", "ret": -2.61}, {"name": "Sell in May（5〜10月）", "year": "2019", "ret": 4.58}, {"name": "Sell in May（5〜10月）", "year": "2020", "ret": 17.11}, {"name": "Sell in May（5〜10月）", "year": "2021", "ret": -1.5}, {"name": "Sell in May（5〜10月）", "year": "2022", "ret": 2.87}, {"name": "Sell in May（5〜10月）", "year": "2023", "ret": 5.96}, {"name": "Sell in May（5〜10月）", "year": "2024", "ret": 2.11}, {"name": "Sell in May（5〜10月）", "year": "2025", "ret": 43.78}, {"name": "Sell in May（5〜10月）", "year": "2026", "ret": 6.35}, {"name": "1月効果", "year": "2004", "ret": -0.38}, {"name": "1月効果", "year": "2005", "ret": -1.13}, {"name": "1月効果", "year": "2006", "ret": 1.76}, {"name": "1月効果", "year": "2007", "ret": 0.17}, {"name": "1月効果", "year": "2008", "ret": -7.48}, {"name": "1月効果", "year": "2009", "ret": -11.6}, {"name": "1月効果", "year": "2010", "ret": -4.29}, {"name": "1月効果", "year": "2011", "ret": -1.54}, {"name": "1月効果", "year": "2012", "ret": 2.83}, {"name": "1月効果", "year": "2013", "ret": 4.22}, {"name": "1月効果", "year": "2014", "ret": -6.25}, {"name": "1月効果", "year": "2015", "ret": 1.53}, {"name": "1月効果", "year": "2016", "ret": -5.05}, {"name": "1月効果", "year": "2017", "ret": -2.82}, {"name": "1月効果", "year": "2018", "ret": -1.74}, {"name": "1月効果", "year": "2019", "ret": 6.19}, {"name": "1月効果", "year": "2020", "ret": 0.0}, {"name": "1月効果", "year": "2021", "ret": 1.49}, {"name": "1月効果", "year": "2022", "ret": -7.85}, {"name": "1月効果", "year": "2023", "ret": 6.26}, {"name": "1月効果", "year": "2024", "ret": 9.01}, {"name": "1月効果", "year": "2025", "ret": 0.68}, {"name": "1月効果", "year": "2026", "ret": 2.87}, {"name": "3月 権利取り", "year": "2004", "ret": 9.79}, {"name": "3月 権利取り", "year": "2005", "ret": 0.94}, {"name": "3月 権利取り", "year": "2006", "ret": 7.85}, {"name": "3月 権利取り", "year": "2007", "ret": -3.2}, {"name": "3月 権利取り", "year": "2008", "ret": -5.3}, {"name": "3月 権利取り", "year": "2009", "ret": 16.32}, {"name": "3月 権利取り", "year": "2010", "ret": 5.73}, {"name": "3月 権利取り", "year": "2011", "ret": -12.17}, {"name": "3月 権利取り", "year": "2012", "ret": 8.12}, {"name": "3月 権利取り", "year": "2013", "ret": 8.94}, {"name": "3月 権利取り", "year": "2014", "ret": 1.2}, {"name": "3月 権利取り", "year": "2015", "ret": 5.2}, {"name": "3月 権利取り", "year": "2016", "ret": 5.53}, {"name": "3月 権利取り", "year": "2017", "ret": -1.38}, {"name": "3月 権利取り", "year": "2018", "ret": -2.77}, {"name": "3月 権利取り", "year": "2019", "ret": -0.25}, {"name": "3月 権利取り", "year": "2020", "ret": -17.42}, {"name": "3月 権利取り", "year": "2021", "ret": -3.25}, {"name": "3月 権利取り", "year": "2022", "ret": 4.6}, {"name": "3月 権利取り", "year": "2023", "ret": -0.2}, {"name": "3月 権利取り", "year": "2024", "ret": 6.25}, {"name": "3月 権利取り", "year": "2025", "ret": -2.27}, {"name": "3月 権利取り", "year": "2026", "ret": -6.08}, {"name": "月末月初効果", "year": "2003", "ret": 2.19}, {"name": "月末月初効果", "year": "2004", "ret": -0.46}, {"name": "月末月初効果", "year": "2005", "ret": 1.62}, {"name": "月末月初効果", "year": "2006", "ret": 0.57}, {"name": "月末月初効果", "year": "2007", "ret": -0.83}, {"name": "月末月初効果", "year": "2008", "ret": -0.74}, {"name": "月末月初効果", "year": "2009", "ret": 1.52}, {"name": "月末月初効果", "year": "2010", "ret": -0.2}, {"name": "月末月初効果", "year": "2011", "ret": -0.46}, {"name": "月末月初効果", "year": "2012", "ret": -0.82}, {"name": "月末月初効果", "year": "2013", "ret": 0.61}, {"name": "月末月初効果", "year": "2014", "ret": 0.05}, {"name": "月末月初効果", "year": "2015", "ret": -0.22}, {"name": "月末月初効果", "year": "2016", "ret": -0.89}, {"name": "月末月初効果", "year": "2017", "ret": 0.99}, {"name": "月末月初効果", "year": "2018", "ret": -0.52}, {"name": "月末月初効果", "year": "2019", "ret": -0.49}, {"name": "月末月初効果", "year": "2020", "ret": 0.22}, {"name": "月末月初効果", "year": "2021", "ret": 0.14}, {"name": "月末月初効果", "year": "2022", "ret": 0.06}, {"name": "月末月初効果", "year": "2023", "ret": 0.73}, {"name": "月末月初効果", "year": "2024", "ret": -1.24}, {"name": "月末月初効果", "year": "2025", "ret": -0.81}, {"name": "月末月初効果", "year": "2026", "ret": 1.24}, {"name": "SQ週", "year": "2003", "ret": -0.14}, {"name": "SQ週", "year": "2004", "ret": -0.58}, {"name": "SQ週", "year": "2005", "ret": 0.52}, {"name": "SQ週", "year": "2006", "ret": -1.04}, {"name": "SQ週", "year": "2007", "ret": -1.05}, {"name": "SQ週", "year": "2008", "ret": -3.26}, {"name": "SQ週", "year": "2009", "ret": 1.08}, {"name": "SQ週", "year": "2010", "ret": 0.58}, {"name": "SQ週", "year": "2011", "ret": -0.71}, {"name": "SQ週", "year": "2012", "ret": -0.13}, {"name": "SQ週", "year": "2013", "ret": 1.24}, {"name": "SQ週", "year": "2014", "ret": -1.73}, {"name": "SQ週", "year": "2015", "ret": 0.29}, {"name": "SQ週", "year": "2016", "ret": -0.87}, {"name": "SQ週", "year": "2017", "ret": -0.28}, {"name": "SQ週", "year": "2018", "ret": -0.21}, {"name": "SQ週", "year": "2019", "ret": 0.7}, {"name": "SQ週", "year": "2020", "ret": 0.39}, {"name": "SQ週", "year": "2021", "ret": 0.62}, {"name": "SQ週", "year": "2022", "ret": -0.07}, {"name": "SQ週", "year": "2023", "ret": 1.13}, {"name": "SQ週", "year": "2024", "ret": 1.23}, {"name": "SQ週", "year": "2025", "ret": 1.11}, {"name": "SQ週", "year": "2026", "ret": 2.04}], "weekday": [{"day": "月", "avg": 0.017, "win": 53.7}, {"day": "火", "avg": 0.069, "win": 52.6}, {"day": "水", "avg": 0.048, "win": 51.8}, {"day": "木", "avg": 0.048, "win": 53.5}, {"day": "金", "avg": -0.006, "win": 52.6}], "stocks": [{"anomaly": "掉尾の一振", "code": "3696", "name": "セレス", "n": 9, "win": 78, "beat": 78, "avg": 12.67, "excess": 13.16, "early": 11.8, "late": 14.85, "tv": 11.3, "steady": "前半・後半とも勝ち"}, {"anomaly": "掉尾の一振", "code": "9107", "name": "川崎汽船", "n": 9, "win": 89, "beat": 78, "avg": 10.13, "excess": 10.61, "early": 4.16, "late": 18.67, "tv": 104.8, "steady": "前半・後半とも勝ち"}, {"anomaly": "掉尾の一振", "code": "3445", "name": "ＲＳ　Ｔｅｃｈｎｏｌｏｇｉｅｓ", "n": 9, "win": 78, "beat": 78, "avg": 8.01, "excess": 8.49, "early": 12.57, "late": 3.4, "tv": 3.6, "steady": "前半・後半とも勝ち"}, {"anomaly": "掉尾の一振", "code": "9104", "name": "商船三井", "n": 9, "win": 89, "beat": 78, "avg": 7.5, "excess": 7.99, "early": 4.6, "late": 12.22, "tv": 166.3, "steady": "前半・後半とも勝ち"}, {"anomaly": "掉尾の一振", "code": "7972", "name": "イトーキ", "n": 9, "win": 100, "beat": 78, "avg": 7.37, "excess": 7.85, "early": 3.25, "late": 13.59, "tv": 3.3, "steady": "前半・後半とも勝ち"}, {"anomaly": "掉尾の一振", "code": "4587", "name": "ペプチドリーム", "n": 9, "win": 67, "beat": 78, "avg": 5.82, "excess": 6.3, "early": 5.47, "late": 7.34, "tv": 12.8, "steady": "前半・後半とも勝ち"}, {"anomaly": "掉尾の一振", "code": "9101", "name": "日本郵船", "n": 9, "win": 89, "beat": 78, "avg": 5.02, "excess": 5.51, "early": 1.03, "late": 11.11, "tv": 177.4, "steady": "前半・後半とも勝ち"}, {"anomaly": "掉尾の一振", "code": "8060", "name": "キヤノンマーケティングジャパン", "n": 9, "win": 67, "beat": 100, "avg": 4.8, "excess": 5.29, "early": 3.69, "late": 7.28, "tv": 6.8, "steady": "前半・後半とも勝ち"}, {"anomaly": "掉尾の一振", "code": "1515", "name": "日鉄鉱業", "n": 9, "win": 67, "beat": 78, "avg": 4.76, "excess": 5.24, "early": 7.7, "late": 2.17, "tv": 3.6, "steady": "前半・後半とも勝ち"}, {"anomaly": "掉尾の一振", "code": "6707", "name": "サンケン電気", "n": 9, "win": 67, "beat": 78, "avg": 4.48, "excess": 4.96, "early": 7.71, "late": 1.53, "tv": 11.0, "steady": "前半・後半とも勝ち"}, {"anomaly": "掉尾の一振", "code": "1861", "name": "熊谷組", "n": 9, "win": 89, "beat": 89, "avg": 4.06, "excess": 4.55, "early": 1.91, "late": 7.84, "tv": 6.9, "steady": "前半・後半とも勝ち"}, {"anomaly": "掉尾の一振", "code": "5344", "name": "ＭＡＲＵＷＡ", "n": 9, "win": 78, "beat": 78, "avg": 4.03, "excess": 4.51, "early": 4.51, "late": 4.52, "tv": 47.8, "steady": "前半・後半とも勝ち"}, {"anomaly": "掉尾の一振", "code": "1870", "name": "矢作建設工業", "n": 9, "win": 78, "beat": 89, "avg": 3.99, "excess": 4.47, "early": 2.85, "late": 6.5, "tv": 3.2, "steady": "前半・後半とも勝ち"}, {"anomaly": "掉尾の一振", "code": "5991", "name": "日本発條", "n": 9, "win": 78, "beat": 78, "avg": 3.99, "excess": 4.47, "early": 2.26, "late": 7.24, "tv": 13.3, "steady": "前半・後半とも勝ち"}, {"anomaly": "掉尾の一振", "code": "4041", "name": "日本曹達", "n": 9, "win": 67, "beat": 89, "avg": 3.92, "excess": 4.4, "early": 4.53, "late": 4.24, "tv": 3.7, "steady": "前半・後半とも勝ち"}, {"anomaly": "掉尾の一振", "code": "3762", "name": "テクマトリックス", "n": 9, "win": 56, "beat": 78, "avg": 3.65, "excess": 4.13, "early": 4.39, "late": 3.82, "tv": 3.5, "steady": "前半・後半とも勝ち"}, {"anomaly": "掉尾の一振", "code": "7744", "name": "ノーリツ鋼機", "n": 9, "win": 67, "beat": 78, "avg": 3.47, "excess": 3.95, "early": 0.55, "late": 8.21, "tv": 4.5, "steady": "前半・後半とも勝ち"}, {"anomaly": "掉尾の一振", "code": "1860", "name": "戸田建設", "n": 9, "win": 78, "beat": 89, "avg": 3.44, "excess": 3.92, "early": 3.11, "late": 4.93, "tv": 5.2, "steady": "前半・後半とも勝ち"}, {"anomaly": "掉尾の一振", "code": "4553", "name": "東和薬品", "n": 9, "win": 67, "beat": 78, "avg": 3.38, "excess": 3.86, "early": 2.0, "late": 6.18, "tv": 3.2, "steady": "前半・後半とも勝ち"}, {"anomaly": "掉尾の一振", "code": "8056", "name": "日本ユニシス", "n": 9, "win": 67, "beat": 78, "avg": 3.08, "excess": 3.56, "early": 1.04, "late": 6.71, "tv": 15.7, "steady": "前半・後半とも勝ち"}, {"anomaly": "ハロウィーン効果", "code": "6254", "name": "野村マイクロ・サイエンス", "n": 9, "win": 78, "beat": 78, "avg": 73.71, "excess": 69.21, "early": 74.88, "late": 57.87, "tv": 27.4, "steady": "前半・後半とも勝ち"}, {"anomaly": "ハロウィーン効果", "code": "6323", "name": "ローツェ", "n": 9, "win": 89, "beat": 89, "avg": 44.14, "excess": 39.65, "early": 33.69, "late": 51.56, "tv": 30.2, "steady": "前半・後半とも勝ち"}, {"anomaly": "ハロウィーン効果", "code": "6920", "name": "レーザーテック", "n": 9, "win": 78, "beat": 78, "avg": 42.5, "excess": 38.01, "early": 61.33, "late": -8.64, "tv": 1021.4, "steady": "どちらか負け"}, {"anomaly": "ハロウィーン効果", "code": "6857", "name": "アドバンテスト", "n": 9, "win": 67, "beat": 89, "avg": 30.29, "excess": 25.8, "early": 32.5, "late": 12.39, "tv": 1490.6, "steady": "前半・後半とも勝ち"}, {"anomaly": "ハロウィーン効果", "code": "8035", "name": "東京エレクトロン", "n": 9, "win": 89, "beat": 100, "avg": 29.01, "excess": 24.51, "early": 22.95, "late": 27.64, "tv": 935.9, "steady": "前半・後半とも勝ち"}, {"anomaly": "ハロウィーン効果", "code": "7735", "name": "ＳＣＲＥＥＮホールディングス", "n": 9, "win": 67, "beat": 78, "avg": 28.31, "excess": 23.82, "early": 9.29, "late": 52.87, "tv": 166.4, "steady": "前半・後半とも勝ち"}, {"anomaly": "ハロウィーン効果", "code": "6368", "name": "オルガノ", "n": 9, "win": 89, "beat": 89, "avg": 25.1, "excess": 20.6, "early": 9.1, "late": 43.61, "tv": 20.9, "steady": "前半・後半とも勝ち"}, {"anomaly": "ハロウィーン効果", "code": "6856", "name": "堀場製作所", "n": 9, "win": 67, "beat": 78, "avg": 24.41, "excess": 19.92, "early": 13.25, "late": 33.26, "tv": 18.9, "steady": "前半・後半とも勝ち"}, {"anomaly": "ハロウィーン効果", "code": "1419", "name": "タマホーム", "n": 9, "win": 67, "beat": 78, "avg": 23.16, "excess": 18.66, "early": 14.37, "late": 27.24, "tv": 4.7, "steady": "前半・後半とも勝ち"}, {"anomaly": "ハロウィーン効果", "code": "9107", "name": "川崎汽船", "n": 9, "win": 67, "beat": 78, "avg": 22.81, "excess": 18.31, "early": 10.98, "late": 32.98, "tv": 104.8, "steady": "前半・後半とも勝ち"}, {"anomaly": "ハロウィーン効果", "code": "3659", "name": "ネクソン", "n": 9, "win": 78, "beat": 78, "avg": 19.16, "excess": 14.66, "early": 13.68, "late": 16.63, "tv": 48.9, "steady": "前半・後半とも勝ち"}, {"anomaly": "ハロウィーン効果", "code": "6383", "name": "ダイフク", "n": 9, "win": 78, "beat": 78, "avg": 18.46, "excess": 13.96, "early": 21.23, "late": -0.57, "tv": 52.5, "steady": "どちらか負け"}, {"anomaly": "ハロウィーン効果", "code": "6146", "name": "ディスコ", "n": 9, "win": 78, "beat": 78, "avg": 17.5, "excess": 13.0, "early": 6.36, "late": 26.29, "tv": 1616.0, "steady": "前半・後半とも勝ち"}, {"anomaly": "ハロウィーン効果", "code": "7729", "name": "東京精密", "n": 9, "win": 78, "beat": 78, "avg": 17.11, "excess": 12.62, "early": 11.93, "late": 13.99, "tv": 28.5, "steady": "前半・後半とも勝ち"}, {"anomaly": "ハロウィーン効果", "code": "8001", "name": "伊藤忠商事", "n": 9, "win": 78, "beat": 89, "avg": 15.66, "excess": 11.17, "early": 7.87, "late": 17.76, "tv": 211.2, "steady": "前半・後半とも勝ち"}, {"anomaly": "ハロウィーン効果", "code": "5021", "name": "コスモエネルギーホールディングス", "n": 9, "win": 67, "beat": 78, "avg": 15.43, "excess": 10.93, "early": 5.39, "late": 22.02, "tv": 20.3, "steady": "前半・後半とも勝ち"}, {"anomaly": "ハロウィーン効果", "code": "4063", "name": "信越化学工業", "n": 9, "win": 56, "beat": 89, "avg": 15.23, "excess": 10.73, "early": 8.4, "late": 15.4, "tv": 281.2, "steady": "前半・後半とも勝ち"}, {"anomaly": "ハロウィーン効果", "code": "4686", "name": "ジャストシステム", "n": 9, "win": 67, "beat": 78, "avg": 15.13, "excess": 10.63, "early": 16.46, "late": -1.02, "tv": 4.2, "steady": "どちらか負け"}, {"anomaly": "ハロウィーン効果", "code": "8053", "name": "住友商事", "n": 9, "win": 67, "beat": 78, "avg": 15.03, "excess": 10.53, "early": 2.29, "late": 27.02, "tv": 96.3, "steady": "前半・後半とも勝ち"}, {"anomaly": "ハロウィーン効果", "code": "9401", "name": "東京放送ホールディングス", "n": 9, "win": 67, "beat": 78, "avg": 14.47, "excess": 9.97, "early": 2.66, "late": 24.59, "tv": 12.3, "steady": "前半・後半とも勝ち"}, {"anomaly": "1月効果", "code": "3778", "name": "さくらインターネット", "n": 10, "win": 80, "beat": 70, "avg": 18.04, "excess": 17.42, "early": 22.63, "late": 12.21, "tv": 40.8, "steady": "前半・後半とも勝ち"}, {"anomaly": "1月効果", "code": "6258", "name": "平田機工", "n": 10, "win": 80, "beat": 70, "avg": 14.15, "excess": 13.54, "early": 23.28, "late": 3.8, "tv": 3.4, "steady": "前半・後半とも勝ち"}, {"anomaly": "1月効果", "code": "6323", "name": "ローツェ", "n": 10, "win": 60, "beat": 70, "avg": 10.17, "excess": 9.55, "early": 8.44, "late": 10.66, "tv": 30.2, "steady": "前半・後半とも勝ち"}, {"anomaly": "1月効果", "code": "1419", "name": "タマホーム", "n": 10, "win": 60, "beat": 70, "avg": 9.61, "excess": 9.0, "early": 9.88, "late": 8.12, "tv": 4.7, "steady": "前半・後半とも勝ち"}, {"anomaly": "1月効果", "code": "4369", "name": "トリケミカル研究所", "n": 10, "win": 80, "beat": 70, "avg": 8.3, "excess": 7.68, "early": 11.86, "late": 3.51, "tv": 12.8, "steady": "前半・後半とも勝ち"}, {"anomaly": "1月効果", "code": "6920", "name": "レーザーテック", "n": 10, "win": 80, "beat": 80, "avg": 8.0, "excess": 7.38, "early": 12.52, "late": 2.25, "tv": 1021.4, "steady": "前半・後半とも勝ち"}, {"anomaly": "1月効果", "code": "8035", "name": "東京エレクトロン", "n": 10, "win": 90, "beat": 90, "avg": 7.19, "excess": 6.57, "early": 9.8, "late": 3.34, "tv": 935.9, "steady": "前半・後半とも勝ち"}, {"anomaly": "1月効果", "code": "4812", "name": "電通国際情報サービス", "n": 10, "win": 80, "beat": 80, "avg": 6.87, "excess": 6.25, "early": 9.13, "late": 3.37, "tv": 8.3, "steady": "前半・後半とも勝ち"}, {"anomaly": "1月効果", "code": "6857", "name": "アドバンテスト", "n": 10, "win": 70, "beat": 70, "avg": 6.81, "excess": 6.2, "early": 9.81, "late": 2.59, "tv": 1490.6, "steady": "前半・後半とも勝ち"}, {"anomaly": "1月効果", "code": "7731", "name": "ニコン", "n": 10, "win": 70, "beat": 80, "avg": 6.41, "excess": 5.8, "early": 4.45, "late": 7.15, "tv": 24.5, "steady": "前半・後半とも勝ち"}, {"anomaly": "1月効果", "code": "6753", "name": "シャープ", "n": 10, "win": 60, "beat": 70, "avg": 6.27, "excess": 5.65, "early": 4.83, "late": 6.48, "tv": 16.4, "steady": "前半・後半とも勝ち"}, {"anomaly": "1月効果", "code": "6268", "name": "ナブテスコ", "n": 10, "win": 80, "beat": 70, "avg": 5.77, "excess": 5.15, "early": 8.17, "late": 2.13, "tv": 17.4, "steady": "前半・後半とも勝ち"}, {"anomaly": "1月効果", "code": "8473", "name": "ＳＢＩホールディングス", "n": 10, "win": 80, "beat": 90, "avg": 5.74, "excess": 5.12, "early": 6.01, "late": 4.23, "tv": 121.3, "steady": "前半・後半とも勝ち"}, {"anomaly": "1月効果", "code": "6794", "name": "フォスター電機", "n": 10, "win": 60, "beat": 70, "avg": 5.74, "excess": 5.12, "early": 3.85, "late": 6.39, "tv": 3.4, "steady": "前半・後半とも勝ち"}, {"anomaly": "1月効果", "code": "5801", "name": "古河電気工業", "n": 10, "win": 70, "beat": 80, "avg": 5.63, "excess": 5.02, "early": 6.73, "late": 3.3, "tv": 327.4, "steady": "前半・後半とも勝ち"}, {"anomaly": "1月効果", "code": "4676", "name": "フジ・メディア・ホールディングス", "n": 10, "win": 70, "beat": 70, "avg": 5.6, "excess": 4.98, "early": 0.82, "late": 9.15, "tv": 53.1, "steady": "前半・後半とも勝ち"}, {"anomaly": "1月効果", "code": "4680", "name": "ラウンドワン", "n": 10, "win": 80, "beat": 80, "avg": 5.55, "excess": 4.93, "early": 5.62, "late": 4.24, "tv": 25.1, "steady": "前半・後半とも勝ち"}, {"anomaly": "1月効果", "code": "8060", "name": "キヤノンマーケティングジャパン", "n": 10, "win": 80, "beat": 70, "avg": 5.43, "excess": 4.81, "early": 8.27, "late": 1.35, "tv": 6.8, "steady": "前半・後半とも勝ち"}, {"anomaly": "1月効果", "code": "3186", "name": "ネクステージ", "n": 10, "win": 70, "beat": 70, "avg": 5.29, "excess": 4.67, "early": 3.76, "late": 5.58, "tv": 8.9, "steady": "前半・後半とも勝ち"}, {"anomaly": "1月効果", "code": "7269", "name": "スズキ", "n": 10, "win": 70, "beat": 70, "avg": 5.25, "excess": 4.63, "early": 4.69, "late": 4.57, "tv": 117.9, "steady": "前半・後半とも勝ち"}, {"anomaly": "3月 権利取り", "code": "3661", "name": "エムアップ", "n": 10, "win": 60, "beat": 70, "avg": 9.89, "excess": 11.0, "early": 9.89, "late": 12.12, "tv": 5.9, "steady": "前半・後半とも勝ち"}, {"anomaly": "3月 権利取り", "code": "6240", "name": "ヤマシンフィルタ", "n": 10, "win": 80, "beat": 80, "avg": 9.2, "excess": 10.31, "early": 19.48, "late": 1.14, "tv": 3.3, "steady": "前半・後半とも勝ち"}, {"anomaly": "3月 権利取り", "code": "9743", "name": "丹青社", "n": 10, "win": 90, "beat": 90, "avg": 8.96, "excess": 10.08, "early": 6.78, "late": 13.38, "tv": 3.9, "steady": "前半・後半とも勝ち"}, {"anomaly": "3月 権利取り", "code": "6254", "name": "野村マイクロ・サイエンス", "n": 10, "win": 70, "beat": 70, "avg": 8.93, "excess": 10.05, "early": 10.31, "late": 9.78, "tv": 27.4, "steady": "前半・後半とも勝ち"}, {"anomaly": "3月 権利取り", "code": "3064", "name": "ＭｏｎｏｔａＲＯ", "n": 10, "win": 80, "beat": 80, "avg": 8.75, "excess": 9.87, "early": 13.2, "late": 6.53, "tv": 39.6, "steady": "前半・後半とも勝ち"}, {"anomaly": "3月 権利取り", "code": "2264", "name": "森永乳業", "n": 10, "win": 80, "beat": 80, "avg": 8.69, "excess": 9.8, "early": 14.37, "late": 5.23, "tv": 10.0, "steady": "前半・後半とも勝ち"}, {"anomaly": "3月 権利取り", "code": "1980", "name": "ダイダン", "n": 10, "win": 80, "beat": 80, "avg": 7.85, "excess": 8.96, "early": 9.46, "late": 8.46, "tv": 9.1, "steady": "前半・後半とも勝ち"}, {"anomaly": "3月 権利取り", "code": "8346", "name": "東邦銀行", "n": 10, "win": 70, "beat": 70, "avg": 7.3, "excess": 8.41, "early": 8.31, "late": 8.52, "tv": 3.1, "steady": "前半・後半とも勝ち"}, {"anomaly": "3月 権利取り", "code": "3769", "name": "ＧＭＯペイメントゲートウェイ", "n": 10, "win": 70, "beat": 80, "avg": 7.29, "excess": 8.4, "early": 11.41, "late": 5.4, "tv": 19.6, "steady": "前半・後半とも勝ち"}, {"anomaly": "3月 権利取り", "code": "4540", "name": "ツムラ", "n": 10, "win": 60, "beat": 70, "avg": 7.17, "excess": 8.28, "early": 3.39, "late": 13.18, "tv": 13.4, "steady": "前半・後半とも勝ち"}, {"anomaly": "3月 権利取り", "code": "6036", "name": "ＫｅｅＰｅｒ技研", "n": 10, "win": 70, "beat": 70, "avg": 6.97, "excess": 8.08, "early": 9.11, "late": 7.05, "tv": 4.7, "steady": "前半・後半とも勝ち"}, {"anomaly": "3月 権利取り", "code": "8061", "name": "西華産業", "n": 10, "win": 80, "beat": 80, "avg": 6.51, "excess": 7.63, "early": 2.28, "late": 12.98, "tv": 3.5, "steady": "前半・後半とも勝ち"}, {"anomaly": "3月 権利取り", "code": "9627", "name": "アインホールディングス", "n": 10, "win": 60, "beat": 70, "avg": 6.39, "excess": 7.5, "early": 9.97, "late": 5.03, "tv": 5.5, "steady": "前半・後半とも勝ち"}, {"anomaly": "3月 権利取り", "code": "2659", "name": "サンエー", "n": 10, "win": 90, "beat": 90, "avg": 6.32, "excess": 7.43, "early": 8.8, "late": 6.07, "tv": 4.1, "steady": "前半・後半とも勝ち"}, {"anomaly": "3月 権利取り", "code": "1419", "name": "タマホーム", "n": 10, "win": 80, "beat": 80, "avg": 6.28, "excess": 7.39, "early": 5.78, "late": 9.0, "tv": 4.7, "steady": "前半・後半とも勝ち"}, {"anomaly": "3月 権利取り", "code": "2767", "name": "フィールズ", "n": 10, "win": 50, "beat": 70, "avg": 6.15, "excess": 7.26, "early": -0.26, "late": 14.79, "tv": 11.5, "steady": "どちらか負け"}, {"anomaly": "3月 権利取り", "code": "2270", "name": "雪印メグミルク", "n": 10, "win": 100, "beat": 90, "avg": 6.04, "excess": 7.15, "early": 6.75, "late": 7.56, "tv": 4.5, "steady": "前半・後半とも勝ち"}, {"anomaly": "3月 権利取り", "code": "8136", "name": "サンリオ", "n": 10, "win": 70, "beat": 70, "avg": 5.84, "excess": 6.95, "early": 1.28, "late": 12.62, "tv": 707.0, "steady": "前半・後半とも勝ち"}, {"anomaly": "3月 権利取り", "code": "4612", "name": "日本ペイントホールディングス", "n": 10, "win": 70, "beat": 70, "avg": 5.65, "excess": 6.76, "early": 12.38, "late": 1.14, "tv": 33.4, "steady": "前半・後半とも勝ち"}, {"anomaly": "3月 権利取り", "code": "3038", "name": "神戸物産", "n": 10, "win": 70, "beat": 80, "avg": 5.63, "excess": 6.75, "early": 11.2, "late": 2.29, "tv": 50.4, "steady": "前半・後半とも勝ち"}, {"anomaly": "9月 権利取り", "code": "6875", "name": "メガチップス", "n": 10, "win": 90, "beat": 70, "avg": 17.39, "excess": 13.89, "early": 16.65, "late": 11.14, "tv": 5.3, "steady": "前半・後半とも勝ち"}, {"anomaly": "9月 権利取り", "code": "6787", "name": "メイコー", "n": 10, "win": 80, "beat": 80, "avg": 15.45, "excess": 11.95, "early": 16.91, "late": 6.99, "tv": 12.4, "steady": "前半・後半とも勝ち"}, {"anomaly": "9月 権利取り", "code": "9110", "name": "ＮＳユナイテッド海運", "n": 10, "win": 80, "beat": 80, "avg": 13.38, "excess": 9.88, "early": 6.69, "late": 13.06, "tv": 3.0, "steady": "前半・後半とも勝ち"}, {"anomaly": "9月 権利取り", "code": "9107", "name": "川崎汽船", "n": 10, "win": 80, "beat": 70, "avg": 12.72, "excess": 9.22, "early": 5.17, "late": 13.28, "tv": 104.8, "steady": "前半・後半とも勝ち"}, {"anomaly": "9月 権利取り", "code": "6266", "name": "タツモ", "n": 10, "win": 60, "beat": 70, "avg": 12.43, "excess": 8.93, "early": 13.13, "late": 4.72, "tv": 4.7, "steady": "前半・後半とも勝ち"}, {"anomaly": "9月 権利取り", "code": "2531", "name": "宝ホールディングス", "n": 10, "win": 70, "beat": 80, "avg": 12.09, "excess": 8.6, "early": 11.04, "late": 6.15, "tv": 6.9, "steady": "前半・後半とも勝ち"}, {"anomaly": "9月 権利取り", "code": "7744", "name": "ノーリツ鋼機", "n": 10, "win": 80, "beat": 90, "avg": 11.68, "excess": 8.18, "early": 8.25, "late": 8.11, "tv": 4.5, "steady": "前半・後半とも勝ち"}, {"anomaly": "9月 権利取り", "code": "2760", "name": "東京エレクトロン　デバイス", "n": 10, "win": 80, "beat": 70, "avg": 10.91, "excess": 7.41, "early": 1.9, "late": 12.92, "tv": 3.7, "steady": "前半・後半とも勝ち"}, {"anomaly": "9月 権利取り", "code": "8154", "name": "加賀電子", "n": 10, "win": 80, "beat": 90, "avg": 10.8, "excess": 7.3, "early": 8.52, "late": 6.09, "tv": 3.4, "steady": "前半・後半とも勝ち"}, {"anomaly": "9月 権利取り", "code": "4369", "name": "トリケミカル研究所", "n": 10, "win": 80, "beat": 70, "avg": 10.73, "excess": 7.23, "early": 14.13, "late": 0.33, "tv": 12.8, "steady": "前半・後半とも勝ち"}, {"anomaly": "9月 権利取り", "code": "9101", "name": "日本郵船", "n": 10, "win": 90, "beat": 70, "avg": 10.68, "excess": 7.18, "early": 6.13, "late": 8.23, "tv": 177.4, "steady": "前半・後半とも勝ち"}, {"anomaly": "9月 権利取り", "code": "6101", "name": "ツガミ", "n": 10, "win": 90, "beat": 90, "avg": 10.65, "excess": 7.15, "early": 8.3, "late": 6.0, "tv": 5.1, "steady": "前半・後半とも勝ち"}, {"anomaly": "9月 権利取り", "code": "6814", "name": "古野電気", "n": 10, "win": 80, "beat": 90, "avg": 10.2, "excess": 6.7, "early": 7.96, "late": 5.44, "tv": 13.9, "steady": "前半・後半とも勝ち"}, {"anomaly": "9月 権利取り", "code": "5301", "name": "東海カーボン", "n": 10, "win": 90, "beat": 80, "avg": 10.1, "excess": 6.6, "early": 12.16, "late": 1.05, "tv": 10.3, "steady": "前半・後半とも勝ち"}, {"anomaly": "9月 権利取り", "code": "8439", "name": "東京センチュリー", "n": 10, "win": 80, "beat": 70, "avg": 9.97, "excess": 6.47, "early": 7.85, "late": 5.1, "tv": 8.8, "steady": "前半・後半とも勝ち"}, {"anomaly": "9月 権利取り", "code": "5805", "name": "昭和電線ホールディングス", "n": 10, "win": 90, "beat": 90, "avg": 9.92, "excess": 6.42, "early": 6.22, "late": 6.61, "tv": 22.4, "steady": "前半・後半とも勝ち"}, {"anomaly": "9月 権利取り", "code": "4004", "name": "昭和電工", "n": 10, "win": 80, "beat": 70, "avg": 9.78, "excess": 6.28, "early": 6.8, "late": 5.76, "tv": 46.3, "steady": "前半・後半とも勝ち"}, {"anomaly": "9月 権利取り", "code": "9104", "name": "商船三井", "n": 10, "win": 70, "beat": 70, "avg": 9.54, "excess": 6.04, "early": 4.89, "late": 7.2, "tv": 166.3, "steady": "前半・後半とも勝ち"}, {"anomaly": "9月 権利取り", "code": "4527", "name": "ロート製薬", "n": 10, "win": 90, "beat": 70, "avg": 9.54, "excess": 6.04, "early": 8.11, "late": 3.97, "tv": 20.5, "steady": "前半・後半とも勝ち"}, {"anomaly": "9月 権利取り", "code": "1515", "name": "日鉄鉱業", "n": 10, "win": 90, "beat": 80, "avg": 9.41, "excess": 5.91, "early": 7.49, "late": 4.32, "tv": 3.6, "steady": "前半・後半とも勝ち"}], "persist": [{"anomaly": "掉尾の一振", "universe": 700, "top_late": 0.33, "all_late": 1.16, "bottom_late": 1.72, "top_hit": 54, "corr": -0.04}, {"anomaly": "ハロウィーン効果", "universe": 700, "top_late": 3.52, "all_late": 2.3, "bottom_late": 5.94, "top_hit": 40, "corr": 0.02}, {"anomaly": "1月効果", "universe": 700, "top_late": -1.89, "all_late": -0.32, "bottom_late": 0.71, "top_hit": 40, "corr": -0.09}, {"anomaly": "3月 権利取り", "universe": 700, "top_late": 0.92, "all_late": 2.59, "bottom_late": 3.88, "top_hit": 62, "corr": -0.18}, {"anomaly": "9月 権利取り", "universe": 700, "top_late": 1.2, "all_late": 0.82, "bottom_late": 0.32, "top_hit": 64, "corr": 0.07}], "meta": [{"start": "2003-05-01", "end": "2026-11-12", "n": 5759}]}</script>
+<script>
+const DATA = JSON.parse(document.getElementById('tb-data').textContent);
+const dash = (() => {
+  const draws = {}; let params = {};
+  try { const h = new URLSearchParams(location.hash.slice(1)); h.forEach((v, k) => { params[k] = v; }); } catch (e) {}
+  const run1 = (n) => document.querySelectorAll(`[data-draw="${n}"]`).forEach((el) => { try { draws[n](el); } catch (e) { console.error(n, e); } });
+  const runAll = () => Object.keys(draws).forEach(run1);
+  let t; window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(runAll, 150); });
+  document.addEventListener('DOMContentLoaded', runAll);
+  return {
+    data: (id) => ({status: DATA[id] ? 'ok' : 'error', data: DATA[id] || []}),
+    params: () => params,
+    setParams: (p) => { params = Object.assign({}, params, p); try { history.replaceState(null, '', '#' + new URLSearchParams(params)); } catch (e) {} runAll(); },
+    draw: (n, fn) => { if (fn) draws[n] = fn; else run1(n); },
+    onData: () => {}, colors: ['#3b82f6'],
+  };
+})();
+
+
+(function () {
+  const root = document.getElementById('tb');
+  if (!root) return;
+  const btns = root.querySelectorAll('.tb-seg button');
+  const apply = (t) => { root.classList.toggle('bbg', t === 'bbg'); btns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.theme === t))); };
+  let saved = null; try { saved = localStorage.getItem('tb-theme'); } catch (e) {}
+  if (saved) apply(saved);
+  btns.forEach((b) => b.addEventListener('click', () => { apply(b.dataset.theme); try { localStorage.setItem('tb-theme', b.dataset.theme); } catch (e) {} dash.draw('seaschart'); dash.draw('yearchart'); dash.draw('wdchart'); }));
+})();
+
+const T = {
+  pct: (v, d = 1) => v == null || isNaN(v) ? '—' : (v > 0 ? '+' : '') + Number(v).toFixed(d) + '%',
+  mk: (tag, text, attrs = {}) => { const e = document.createElement(tag); if (text != null) e.textContent = text; for (const k in attrs) e.setAttribute(k, attrs[k]); return e; },
+  enc: (s) => encodeURIComponent(s),
+  sign: (v) => v > 0 ? 'tb-pos' : (v < 0 ? 'tb-neg' : ''),
+  css: (n) => getComputedStyle(document.getElementById('tb')).getPropertyValue(n).trim(),
+  label: {5: '本物', 4: '有望', 3: 'わずかに効く', 2: '効かない', 1: '逆効果'},
+};
+window.TB = T;
+
+function anomRows() { const a = dash.data('anomalies'); return a.status === 'ok' ? a.data.slice().sort((x, y) => x.order - y.order) : null; }
+function mdToday() { const d = new Date(); return String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function isActive(r, md) { if (!r.ws) return false; return r.ws <= r.we ? (md >= r.ws && md <= r.we) : (md >= r.ws || md <= r.we); }
+function heroRow() {
+  const rows = anomRows(); if (!rows) return null;
+  const md = mdToday();
+  const act = rows.filter((r) => isActive(r, md)).sort((a, b) => b.grade - a.grade || (b.ws > a.ws ? 1 : -1));
+  if (act.length) return act[0];
+  const next = rows.filter((r) => r.ws).sort((a, b) => ((a.ws >= md ? '' : '1') + a.ws).localeCompare((b.ws >= md ? '' : '1') + b.ws));
+  return next[0];
+}
+function pickRow() { const rows = anomRows(); if (!rows) return null; const p = dash.params().pick; return rows.find((r) => r.name === p) || heroRow(); }
+window.TBpick = pickRow;
+const W = (r, f, text) => T.mk('span', text, {'data-source': 'anomalies', 'data-field': f, 'data-where': 'name=' + T.enc(r.name)});
+
+dash.draw('period', (el) => {
+  const d = dash.data('meta');
+  if (d.status !== 'ok') { el.textContent = '—'; return; }
+  const f = (s) => { const [y, m, dd] = s.split('-'); return `${+y}年${+m}月${+dd}日`; };
+  el.replaceChildren(T.mk('span', f(d.data[0].start), {'data-source': 'meta', 'data-field': 'start', 'data-row': '0'}), '〜', T.mk('span', f(d.data[0].end), {'data-source': 'meta', 'data-field': 'end', 'data-row': '0'}));
+});
+
+const hero = (fn) => (el) => { const r = heroRow(); if (!r) { el.textContent = '—'; return; } fn(el, r); };
+dash.draw('hgrade', hero((el, r) => { el.className = 'tb-gnum gc' + r.grade; el.replaceChildren(W(r, 'grade', String(r.grade))); }));
+dash.draw('hname', hero((el, r) => el.replaceChildren(W(r, 'name', r.name), T.mk('span', '　' + T.label[r.grade], {class: 'gc' + r.grade}))));
+dash.draw('hdesc', hero((el, r) => { el.textContent = r.desc; }));
+dash.draw('hwin', hero((el, r) => el.replaceChildren(W(r, 'win', r.win + '%'))));
+dash.draw('havg', hero((el, r) => { el.className = 'tb-kv ' + T.sign(r.avg); el.replaceChildren(W(r, 'avg', T.pct(r.avg, 2))); }));
+dash.draw('hexc', hero((el, r) => { const v = r.inverse ? -r.excess : r.excess; el.className = 'tb-kv ' + T.sign(v); el.replaceChildren(W(r, 'excess', T.pct(r.excess, 2))); }));
+dash.draw('hrec', hero((el, r) => { el.className = 'tb-kv ' + T.sign(r.recent); el.replaceChildren(W(r, 'recent', T.pct(r.recent, 2))); }));
+dash.draw('hnote', hero((el, r) => {
+  const n = dash.data('now');
+  const parts = [`期間は毎年${+r.ws.slice(0, 2)}月${+r.ws.slice(3)}日〜${+r.we.slice(0, 2)}月${+r.we.slice(3)}日。効き目は検証期間の前半 ${T.pct(r.early, 2)} → 後半 ${T.pct(r.late, 2)} で「${r.decay}」。`];
+  if (n.status === 'ok' && n.data[0].vol_pct >= 80) parts.push(`いまは値動きが過去の${n.data[0].vol_pct}%の日より荒れているため、アノマリーより相場全体の動きのほうが効きやすい局面です。`);
+  el.textContent = parts.join('');
+}));
+
+dash.draw('cards', (el) => {
+  const rows = anomRows();
+  if (!rows) { el.textContent = dash.data('anomalies').status === 'error' ? 'データを読み込めませんでした。' : '—'; return; }
+  const cur = pickRow();
+  el.replaceChildren(...rows.map((r) => {
+    const b = T.mk('button', null, {type: 'button', class: 'tb-card g' + r.grade, 'aria-pressed': String(cur && cur.name === r.name)});
+    b.append(T.mk('span', r.name, {class: 'cn'}), (() => { const g = W(r, 'grade', String(r.grade)); g.className = 'cg gc' + r.grade; return g; })(),
+      (() => { const s = T.mk('span', null, {class: 'cs'}); s.append('勝率 ', W(r, 'win', r.win + '%'), '・平均 ', W(r, 'avg', T.pct(r.avg, 1))); return s; })(),
+      (() => { const s = T.mk('span', null, {class: 'cs'}); s.append('直近3年 ', W(r, 'recent', T.pct(r.recent, 1))); return s; })());
+    b.onclick = () => dash.setParams({pick: r.name});
+    return b;
+  }));
+});
+
+dash.draw('dname', (el) => { const r = pickRow(); el.textContent = r ? r.name : '—'; });
+
+dash.draw('drow', (tb) => {
+  const r = pickRow(); if (!r) { tb.replaceChildren(); return; }
+  const tr = document.createElement('tr');
+  const c = (v, d, inv) => { const td = T.mk('td', T.pct(v, d)); td.className = T.sign(inv ? -v : v); return td; };
+  tr.append(T.mk('td', r.name), T.mk('td', r.n), T.mk('td', r.win + '%'), c(r.avg, 2, r.inverse), c(r.excess, 2, r.inverse), T.mk('td', Number(r.p).toFixed(3)), c(r.early, 2, r.inverse), c(r.late, 2, r.inverse), c(r.recent, 2, r.inverse));
+  tb.replaceChildren(tr);
+});
+
+dash.draw('dcond', (tb) => {
+  const d = dash.data('conditions'), r = pickRow();
+  if (d.status !== 'ok' || !r) { tb.replaceChildren(); return; }
+  const rows = d.data.filter((x) => x.name === r.name);
+  tb.replaceChildren(...rows.map((x) => { const tr = document.createElement('tr'); const a = T.mk('td', T.pct(x.avg, 2)); a.className = T.sign(x.avg); tr.append(T.mk('td', x.name), T.mk('td', x.cond), T.mk('td', x.n), T.mk('td', x.win == null ? '—' : x.win + '%'), a); return tr; }));
+});
+dash.draw('dcondnote', (el) => {
+  const d = dash.data('conditions'), r = pickRow();
+  if (d.status !== 'ok' || !r) { el.textContent = '—'; return; }
+  el.textContent = d.data.some((x) => x.name === r.name) ? '1区分あたり6〜17回と少ないため、差は偶然の可能性が高いです。' : 'このアノマリーは地合い別の集計をしていません（掉尾の一振・ハロウィーン効果・1月効果・3月 権利取りのみ）。';
+});
+
+function axisStyle(g) { g.select('.domain').remove(); g.selectAll('line').style('stroke', T.css('--line')); }
+
+dash.draw('seaschart', (el) => {
+  const d = dash.data('seasonal'), r = pickRow();
+  if (d.status !== 'ok') { el.textContent = d.status === 'error' ? 'データを読み込めませんでした。' : '—'; return; }
+  el.replaceChildren();
+  const rows = d.data, Wd = el.clientWidth || 500, H = 220, m = {t: 10, r: 10, b: 24, l: 44};
+  const x = d3.scaleLinear().domain([0, rows.length - 1]).range([m.l, Wd - m.r]);
+  const y = d3.scaleLinear().domain(d3.extent(rows, (q) => q.avg)).nice().range([H - m.b, m.t]);
+  const svg = d3.select(el).append('svg').attr('width', Wd).attr('height', H).attr('role', 'img').attr('aria-label', '日経平均の1年の平均的な値動きと、選んだアノマリーの期間');
+  const idx = (md) => rows.findIndex((q) => q.md >= md);
+  if (r && r.ws) {
+    const spans = r.ws <= r.we ? [[r.ws, r.we]] : [[r.ws, '12-31'], ['01-01', r.we]];
+    spans.forEach(([a, b]) => { const i0 = idx(a), i1 = idx(b) < 0 ? rows.length - 1 : idx(b); svg.append('rect').attr('x', x(i0)).attr('width', Math.max(1, x(i1) - x(i0))).attr('y', m.t).attr('height', H - m.b - m.t).style('fill', T.css('--accent-soft')); });
+  }
+  svg.append('g').attr('class', 'grid').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(Wd - m.l - m.r)).tickFormat((v) => v + '%')).call(axisStyle);
+  const months = d3.range(12).map((i) => idx(String(i + 1).padStart(2, '0') + '-01'));
+  const step = Wd < 420 ? 2 : 1;
+  svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).tickValues(months.filter((_, i) => i % step === 0)).tickFormat((v) => (months.indexOf(v) + 1) + '月').tickSize(0)).call((g) => g.select('.domain').style('stroke', T.css('--line')));
+  svg.append('line').attr('x1', m.l).attr('x2', Wd - m.r).attr('y1', y(0)).attr('y2', y(0)).style('stroke', T.css('--muted')).style('stroke-dasharray', '2 3');
+  svg.append('path').datum(rows).attr('d', d3.line().x((q, i) => x(i)).y((q) => y(q.avg))).style('fill', 'none').style('stroke', T.css('--hl')).style('stroke-width', 1.8);
+  const tip = d3.select(el).append('div').attr('class', 'tb-tip').style('display', 'none');
+  const dot = svg.append('circle').attr('r', 3.5).style('fill', T.css('--accent')).style('display', 'none');
+  svg.append('rect').attr('x', m.l).attr('y', m.t).attr('width', Wd - m.l - m.r).attr('height', H - m.t - m.b).style('fill', 'transparent')
+    .on('pointermove', (ev) => { const [px] = d3.pointer(ev); const i = Math.max(0, Math.min(rows.length - 1, Math.round(x.invert(px)))); const q = rows[i];
+      dot.style('display', null).attr('cx', x(i)).attr('cy', y(q.avg));
+      tip.style('display', null).style('left', Math.min(x(i) + 8, Wd - 150) + 'px').style('top', Math.max(0, y(q.avg) - 34) + 'px').text(`${+q.md.slice(0, 2)}/${+q.md.slice(3)}　年初比 ${T.pct(q.avg, 1)}`); })
+    .on('pointerleave', () => { tip.style('display', 'none'); dot.style('display', 'none'); });
+});
+
+function bars(el, rows, xk, yk, fmt, label, inverse) {
+  el.replaceChildren();
+  const Wd = el.clientWidth || 500, H = el.classList.contains('tb-chart') && el.style.minHeight === '160px' ? 150 : 210, m = {t: 10, r: 8, b: 24, l: 46};
+  const x = d3.scaleBand().domain(rows.map((q) => q[xk])).range([m.l, Wd - m.r]).padding(0.2);
+  const ext = d3.extent(rows, (q) => +q[yk]);
+  const y = d3.scaleLinear().domain([Math.min(0, ext[0]), Math.max(0, ext[1])]).nice().range([H - m.b, m.t]);
+  const svg = d3.select(el).append('svg').attr('width', Wd).attr('height', H).attr('role', 'img').attr('aria-label', label);
+  svg.append('g').attr('class', 'grid').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(4).tickSize(-(Wd - m.l - m.r)).tickFormat((v) => v + '%')).call(axisStyle);
+  const every = Math.ceil(rows.length / Math.max(1, Math.floor((Wd - m.l) / 36)));
+  svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).tickValues(x.domain().filter((_, i) => i % every === 0)).tickSize(0)).call((g) => g.select('.domain').style('stroke', T.css('--line')));
+  const good = (v) => inverse ? v < 0 : v >= 0;
+  const tip = d3.select(el).append('div').attr('class', 'tb-tip').style('display', 'none');
+  svg.selectAll('rect.b').data(rows).join('rect').attr('class', 'b').attr('x', (q) => x(q[xk])).attr('width', x.bandwidth())
+    .attr('y', (q) => y(Math.max(0, q[yk]))).attr('height', (q) => Math.max(1, Math.abs(y(q[yk]) - y(0))))
+    .style('fill', (q) => good(q[yk]) ? T.css('--pos') : T.css('--neg'))
+    .on('pointerenter pointermove', (ev, q) => { const [px, py] = d3.pointer(ev, el); tip.style('display', null).style('left', Math.min(px + 8, Wd - 120) + 'px').style('top', Math.max(0, py - 30) + 'px').text(`${q[xk]}：${fmt(q[yk])}`); })
+    .on('pointerleave', () => tip.style('display', 'none'));
+}
+
+dash.draw('yearchart', (el) => {
+  const d = dash.data('yearly'), r = pickRow();
+  if (d.status !== 'ok' || !r) { el.textContent = d.status === 'error' ? 'データを読み込めませんでした。' : '—'; return; }
+  bars(el, d.data.filter((q) => q.name === r.name), 'year', 'ret', (v) => T.pct(v, 2), r.name + 'の年ごとのリターン', r.inverse);
+});
+
+dash.draw('wdchart', (el) => {
+  const d = dash.data('weekday');
+  if (d.status !== 'ok') { el.textContent = d.status === 'error' ? 'データを読み込めませんでした。' : '—'; return; }
+  bars(el, d.data, 'day', 'avg', (v) => T.pct(v, 3), '曜日ごとの平均騰落率', false);
+});
+
+dash.draw('spick', (sel) => {
+  const d = dash.data('persist');
+  const rows = d.status === 'ok' ? d.data : [];
+  sel.replaceChildren(...rows.map((q) => new Option(q.anomaly, q.anomaly)));
+  sel.value = dash.params().spick || (rows[0] && rows[0].anomaly) || '';
+  sel.onchange = () => dash.setParams({spick: sel.value});
+});
+function spickName() { const d = dash.data('persist'); return dash.params().spick || (d.status === 'ok' && d.data[0] ? d.data[0].anomaly : null); }
+
+dash.draw('sverdict', (el) => {
+  const d = dash.data('persist'), nm = spickName();
+  if (d.status !== 'ok' || !nm) { el.textContent = d.status === 'error' ? 'データを読み込めませんでした。' : '—'; return; }
+  const p = d.data.find((q) => q.anomaly === nm); if (!p) { el.textContent = '—'; return; }
+  const P = (f, t) => T.mk('b', t, {'data-source': 'persist', 'data-field': f, 'data-where': 'anomaly=' + T.enc(nm)});
+  const works = p.top_late > p.all_late && p.corr > 0.1;
+  const above = p.top_late > p.all_late;
+  el.replaceChildren('答え合わせ：前半（2016〜2020年）に効いていた上位50銘柄を選ぶと、後半の日経平均との差は平均', P('top_late', T.pct(p.top_late, 2)),
+    '。全', P('universe', p.universe + '銘柄'), 'の平均', P('all_late', T.pct(p.all_late, 2)),
+    works ? 'を上回り、銘柄ごとの「効きやすさ」に再現性が見えます。' : (above ? 'をわずかに上回りましたが、前半と後半の相関は' : 'を下回り、銘柄ごとの「効きやすさ」は再現していません（前半と後半の相関'),
+    ...(works ? [] : [P('corr', String(p.corr)), above ? 'とほぼなく、再現性があるとは言えません。下の表は「過去にたまたま当たった銘柄」を含むと見てください。' : '）。下の表は「過去にたまたま当たった銘柄」の可能性が高いと見てください。']));
+});
+
+dash.draw('srows', (tb) => {
+  const d = dash.data('stocks'), nm = spickName();
+  if (d.status !== 'ok' || !nm) { tb.replaceChildren(); return; }
+  const rows = d.data.filter((q) => q.anomaly === nm);
+  tb.replaceChildren(...rows.map((q) => {
+    const tr = T.mk('tr', null, {'data-key': T.enc(q.anomaly) + ',' + T.enc(q.code)});
+    const c = (v) => { const td = T.mk('td', T.pct(v, 2)); td.className = T.sign(v); return td; };
+    const st = T.mk('td', q.steady); st.className = 'l ' + (q.steady.startsWith('前半・後半とも') ? 'tb-pos' : 'tb-mid');
+    const nmTd = T.mk('td'); nmTd.className = 'l';
+    if (/^[0-9A-Z]{4}$/.test(q.code)) { const a = T.mk('a', q.name, {href: 'https://finance.yahoo.co.jp/quote/' + q.code + '.T', target: '_blank', rel: 'noopener noreferrer', class: 'tb-link', title: 'Yahoo!ファイナンスで株価を見る'}); nmTd.append(a); } else nmTd.textContent = q.name;
+    tr.append(T.mk('td', q.code), nmTd, T.mk('td', q.n), T.mk('td', q.beat + '%'), c(q.excess), c(q.early), c(q.late), st, T.mk('td', Number(q.tv).toFixed(1)));
+    return tr;
+  }));
+});
+
+const nowk = (f, fmt, cls) => (el) => { const d = dash.data('now'); if (d.status !== 'ok') { el.textContent = '—'; return; } const v = d.data[0][f]; el.textContent = fmt(v); if (cls) el.className = 'tb-kv ' + T.sign(v); };
+dash.draw('rdate', nowk('date', (v) => v));
+dash.draw('rclose', nowk('close', (v) => d3.format(',')(v)));
+dash.draw('rytd', nowk('ytd', (v) => T.pct(v), true));
+dash.draw('rmom', nowk('mom', (v) => T.pct(v), true));
+dash.draw('rvol', nowk('vol', (v) => Number(v).toFixed(1) + '%'));
+const gauge = (f) => (el) => { const d = dash.data('now'); el.replaceChildren(); if (d.status !== 'ok') return; const i = T.mk('i'); i.style.left = `calc(${d.data[0][f]}% - 1px)`; el.append(i); };
+dash.draw('gmom', gauge('mom_pct'));
+dash.draw('gvol', gauge('vol_pct'));
+const gtext = (f, lo, hi) => (el) => { const d = dash.data('now'); if (d.status !== 'ok') { el.textContent = '—'; return; } const v = d.data[0][f];
+  el.replaceChildren('過去の', T.mk('span', v + '%', {'data-source': 'now', 'data-field': f, 'data-row': '0'}), 'の日より' + (v >= 50 ? hi : lo)); };
+dash.draw('gmomt', gtext('mom_pct', '下落', '上昇'));
+dash.draw('gvolt', gtext('vol_pct', '落ち着いている', '荒れている'));
+
+dash.draw('report', (el) => {
+  const rows = anomRows(), n = dash.data('now'), p = dash.data('persist');
+  if (!rows || n.status !== 'ok' || p.status !== 'ok') { el.replaceChildren(T.mk('li', '—')); return; }
+  const h = heroRow(), now = n.data[0];
+  const top = rows.filter((r) => r.grade >= 4);
+  const li1 = T.mk('li'); li1.append('評定4以上は', T.mk('b', top.map((r) => r.name).join('・') || 'なし'), `の${top.length}つだけで、残る${rows.length - top.length}つは「効かない」か「わずか」でした。`);
+  const li2 = T.mk('li'); li2.append('いまの時期は', W(h, 'name', h.name), '（評定', W(h, 'grade', String(h.grade)), '）。ただし直近20営業日は', T.mk('b', T.pct(now.mom), {'data-source': 'now', 'data-field': 'mom', 'data-row': '0'}),
+    '、値動きの荒さは過去の', T.mk('b', now.vol_pct + '%', {'data-source': 'now', 'data-field': 'vol_pct', 'data-row': '0'}), 'の日を上回ります。');
+  const rep = p.data.filter((q) => q.top_late > q.all_late && q.corr > 0.1);
+  const li3 = T.mk('li'); li3.append('個別株：「前半に効いた銘柄が後半も効く」再現性が見えたのは', T.mk('b', rep.length ? rep.map((q) => q.anomaly).join('・') : 'ゼロ'), `（${p.data.length}種類中）。銘柄選びにアノマリーを使う根拠は弱いです。`);
+  el.replaceChildren(li1, li2, li3);
+});
+</script>
+</body></html>
